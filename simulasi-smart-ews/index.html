@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart EWS Yogyakarta | Simulasi Web GIS Command Center &amp; Mobile EWS App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace">Lewati ke konten utama</a>
+
+  <!-- Identitas garis 3-lapis selaras cover proposal (Navy, Royal Blue, Water Cyan) -->
+  <div class="civic-horizon-rule" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logos">
+          <img src="./assets/logo-its.png" alt="Logo ITS" width="34" height="34" />
+          <img src="./assets/logo-nbiot.png" alt="Logo Smart EWS NB-IoT Yogyakarta" width="34" height="34" />
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">Smart EWS Yogyakarta</h1>
+          <p class="brand-subtitle">Simulasi PoC NB-IoT &amp; AWS PaaS · Kelompok 35 ITS</p>
+        </div>
+      </div>
+
+      <nav class="pov-switcher" role="tablist" aria-label="Pilih sudut pandang sistem">
+        <button
+          type="button"
+          class="pov-tab is-active"
+          role="tab"
+          id="tab-btn-cc"
+          aria-selected="true"
+          aria-controls="panel-cc"
+          data-pov="cc"
+        >
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M2.5 4.5L7.5 3L12.5 5L17.5 3.5V15.5L12.5 17L7.5 15L2.5 16.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7.5 3V15M12.5 5V17" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="pov-tab-text">
+            <span class="pov-tab-label">Web GIS Command Center</span>
+            <span class="pov-tab-role">PoV Instansi (BPBD &amp; DPUPKP)</span>
+          </span>
+          <span class="tab-counter" id="badge-cc-tickets" hidden>0</span>
+        </button>
+
+        <button
+          type="button"
+          class="pov-tab"
+          role="tab"
+          id="tab-btn-mobile"
+          aria-selected="false"
+          aria-controls="panel-mobile"
+          data-pov="mobile"
+        >
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="5.2" y="2.2" width="9.6" height="15.6" rx="2" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8.5 15H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="pov-tab-text">
+            <span class="pov-tab-label">Enterprise Mobile EWS App</span>
+            <span class="pov-tab-role">PoV Masyarakat &amp; Relawan</span>
+          </span>
+          <span class="tab-counter is-alert" id="badge-mobile-alerts" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="scenario-controls">
+        <label class="scenario-label" for="scenario-select">Skenario Simulasi</label>
+        <select id="scenario-select" class="select-input">
+          <option value="normal">Hujan Ringan (Normal / Siaga 3 Sagan)</option>
+          <option value="code-siaga2">Hujan Lebat DAS Code (Siaga 2)</option>
+          <option value="ekstrem-siaga1">Puncak Hujan Ekstrem (Siaga 1 Awas)</option>
+          <option value="nbiot-buffering">Gangguan Sinyal NB-IoT (Local Buffering)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-workspace" class="workspace">
+    <!-- Banner status khusus Local Buffering (muncul saat ada node mengalami blank spot NB-IoT) -->
+    <div id="buffering-banner" class="system-alert-bar is-info" role="status" aria-live="polite" hidden>
+      <div class="system-alert-content">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 3.5L17.5 16.5H2.5L10 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M10 8V11.5M10 14H10.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <p id="buffering-banner-text">
+          Gangguan sinyal NB-IoT terdeteksi. Paket telemetri disimpan sementara di local buffer perangkat Quectel BG95.
+        </p>
+      </div>
+      <button type="button" id="btn-retry-buffer" class="btn btn-primary btn-sm">
+        Pulihkan Sinyal &amp; Kirim Ulang (Retry)
+      </button>
+    </div>
+
+    <!-- ============================================================
+         TAB 1: WEB GIS COMMAND CENTER (PoV INSTANSI BPBD & DPUPKP)
+         ============================================================ -->
+    <section
+      id="panel-cc"
+      class="pov-panel is-active"
+      role="tabpanel"
+      aria-labelledby="tab-btn-cc"
+    >
+      <div class="cc-toolbar">
+        <div class="cc-subtabs" role="tablist" aria-label="Modul Web GIS Command Center">
+          <button type="button" class="subtab-btn is-active" role="tab" aria-selected="true" data-cc-view="map">
+            Pemantauan Peta Real-Time
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-cc-view="analytics">
+            Analitik TimescaleDB &amp; Live CCTV
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-cc-view="tickets">
+            Tiket Warga &amp; Pemeliharaan DPUPKP
+            <span class="inline-count" id="cc-pending-ticket-count">1</span>
+          </button>
+        </div>
+
+        <div class="cc-meta-strip" aria-label="Ringkasan operasional jaringan sensor">
+          <span class="meta-item">
+            <span class="meta-label">Simulasi PoC</span>
+            <strong id="meta-clock" class="tabular">--:-- WIB</strong>
+          </span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            <span class="meta-label">Status Tertinggi</span>
+            <strong id="meta-highest-status" class="status-text">Siaga 3</strong>
+          </span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            <span class="meta-label">Node Aktif</span>
+            <strong id="meta-online-nodes" class="tabular">8 / 8</strong>
+          </span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            <span class="meta-label">Latensi MQTT TLS</span>
+            <strong id="meta-latency" class="tabular">1,9 dtk</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 1A: PETA GIS REAL-TIME (MOCKUP 1) -->
+      <div id="cc-view-map" class="cc-view is-active">
+        <div class="map-layout">
+          <div class="map-column">
+            <div class="filter-bar">
+              <div class="filter-group">
+                <label class="sr-only" for="filter-das">Filter Daerah Aliran Sungai</label>
+                <select id="filter-das" class="select-input select-sm">
+                  <option value="all">Semua DAS &amp; Saluran (8 Node)</option>
+                  <option value="DAS Code">DAS Code</option>
+                  <option value="DAS Winongo">DAS Winongo</option>
+                  <option value="DAS Gajahwong">DAS Gajahwong</option>
+                  <option value="Saluran Perkotaan">Saluran Perkotaan (Kali Belik)</option>
+                </select>
+
+                <label class="sr-only" for="filter-status">Filter Status Kewaspadaan</label>
+                <select id="filter-status" class="select-input select-sm">
+                  <option value="all">Semua Status</option>
+                  <option value="alert">Hanya Siaga 1, 2, 3</option>
+                  <option value="normal">Hanya Normal</option>
+                  <option value="buffering">Local Buffering</option>
+                </select>
+
+                <label class="sr-only" for="search-node">Cari nama node atau kemantren</label>
+                <input
+                  type="search"
+                  id="search-node"
+                  class="text-input input-sm"
+                  placeholder="Cari lokasi atau kemantren..."
+                />
+              </div>
+
+              <label class="checkbox-toggle">
+                <input type="checkbox" id="toggle-citizen-pins" checked />
+                <span>Tampilkan Laporan Warga (D3)</span>
+              </label>
+            </div>
+
+            <div class="map-stage" aria-label="Peta spasial pemantauan drainase Kota Yogyakarta">
+              <div id="cc-leaflet-map" class="leaflet-host"></div>
+              <div id="cc-fallback-map" class="fallback-map-host" hidden></div>
+
+              <!-- Legenda peta minimal & berkontras tinggi -->
+              <div class="map-legend" aria-label="Legenda status ambang batas">
+                <span class="legend-item"><span class="legend-swatch swatch-normal"></span>Normal</span>
+                <span class="legend-item"><span class="legend-swatch swatch-siaga3"></span>Siaga 3</span>
+                <span class="legend-item"><span class="legend-swatch swatch-siaga2"></span>Siaga 2</span>
+                <span class="legend-item"><span class="legend-swatch swatch-siaga1"></span>Siaga 1</span>
+                <span class="legend-item"><span class="legend-swatch swatch-ticket"></span>Laporan Warga</span>
+              </div>
+
+              <div class="map-source-note" id="map-engine-note">
+                Peta Spasial Kota Yogyakarta (DAS Code, Winongo, Gajahwong)
+              </div>
+            </div>
+
+            <!-- Baris status singkat node yang tidak memenuhi filter jika kosong -->
+            <div id="map-empty-state" class="inline-empty-state" hidden>
+              <p>Tidak ada node sensor yang cocok dengan kombinasi filter atau pencarian saat ini.</p>
+              <button type="button" id="btn-reset-map-filter" class="btn btn-secondary btn-sm">
+                Reset Filter Peta
+              </button>
+            </div>
+          </div>
+
+          <aside class="inspector-column" aria-label="Inspektor telemetri node sensor terpilih">
+            <!-- Panel Detail Node Terpilih -->
+            <section class="panel-card inspector-focus">
+              <div class="inspector-head">
+                <div>
+                  <p class="node-eyebrow tabular" id="insp-node-id">NODE-CODE-01 · DAS Code</p>
+                  <h2 class="node-title" id="insp-node-name">Jembatan Gondolayu</h2>
+                  <p class="node-sub" id="insp-node-loc">Kemantren Jetis · -7.7830, 110.3694</p>
+                </div>
+                <span class="status-badge" id="insp-status-badge">Normal</span>
+              </div>
+
+              <!-- Skala tinggi muka air terhadap ambang Siaga 3/2/1 -->
+              <div class="gauge-block">
+                <div class="gauge-readout">
+                  <div>
+                    <span class="metric-caption">Tinggi Muka Air (VEGAPULS 21)</span>
+                    <div class="metric-big tabular">
+                      <span id="insp-water-cm">94</span>
+                      <span class="metric-unit">cm</span>
+                      <span class="metric-delta" id="insp-rate-rise">+6 cm/jam</span>
+                    </div>
+                  </div>
+                  <div class="rain-readout">
+                    <span class="metric-caption">Curah Hujan Lokal</span>
+                    <div class="metric-medium tabular">
+                      <span id="insp-rain-mm">12,4</span>
+                      <span class="metric-unit">mm/jam</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="level-bar-wrap" aria-label="Visualisasi tinggi air terhadap ambang batas">
+                  <div class="level-bar-track">
+                    <div class="level-bar-fill" id="insp-level-fill" style="width: 31%;"></div>
+                    <span class="threshold-tick" id="tick-s3" title="Ambang Siaga 3"></span>
+                    <span class="threshold-tick" id="tick-s2" title="Ambang Siaga 2"></span>
+                    <span class="threshold-tick" id="tick-s1" title="Ambang Siaga 1"></span>
+                  </div>
+                  <div class="level-bar-labels tabular" id="insp-threshold-legend">
+                    <span>0 cm</span>
+                    <span>S3: 140</span>
+                    <span>S2: 185</span>
+                    <span>S1: 230</span>
+                    <span>300 cm</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Telemetri Kesehatan Perangkat (Hardware Layer) -->
+              <dl class="device-health-grid">
+                <div class="health-cell">
+                  <dt>Baterai LiFePO4 / Surya 10W</dt>
+                  <dd class="tabular" id="insp-power">92% · 7,4 W</dd>
+                </div>
+                <div class="health-cell">
+                  <dt>Konektivitas M2M</dt>
+                  <dd class="tabular" id="insp-signal">-78 dBm · 1,8 dtk</dd>
+                </div>
+                <div class="health-cell">
+                  <dt>Perangkat Sensor</dt>
+                  <dd id="insp-hardware">VEGAPULS 21 (IP68)</dd>
+                </div>
+                <div class="health-cell">
+                  <dt>CCTV Terintegrasi</dt>
+                  <dd id="insp-cctv-id">CAM-DISKOM-01</dd>
+                </div>
+              </dl>
+
+              <!-- Kontrol Uji Manual (Simulasi kenaikan air live ke AWS Lambda & Mobile EWS) -->
+              <div class="sim-slider-box">
+                <div class="sim-slider-head">
+                  <label for="slider-water-level">Uji Ketinggian Air Node Ini (Simulasi)</label>
+                  <span class="tabular sim-slider-val" id="slider-water-val">94 cm</span>
+                </div>
+                <input
+                  type="range"
+                  id="slider-water-level"
+                  min="20"
+                  max="290"
+                  step="2"
+                  value="94"
+                />
+                <div class="inspector-actions">
+                  <button type="button" id="btn-open-analytics" class="btn btn-secondary">
+                    Detail Grafik &amp; CCTV
+                  </button>
+                  <button type="button" id="btn-broadcast-alert" class="btn btn-primary">
+                    Kirim Siaran AWS SNS
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Daftar Prioritas Node (diurutkan dari status tertinggi) -->
+            <section class="panel-card node-list-panel">
+              <div class="panel-head-inline">
+                <h3 class="panel-heading">Daftar Node Sensor (Prioritas)</h3>
+                <span class="count-label tabular" id="node-list-count">8 titik</span>
+              </div>
+              <div id="cc-node-list" class="node-queue" role="list"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 1B: ANALITIK HISTORIS TIMESCALEDB & LIVE CCTV (MOCKUP 2) -->
+      <div id="cc-view-analytics" class="cc-view" hidden>
+        <div class="analytics-header-bar">
+          <div class="analytics-selectors">
+            <div class="field-inline">
+              <label for="analytics-node-select">Titik Sensor</label>
+              <select id="analytics-node-select" class="select-input"></select>
+            </div>
+            <div class="range-group" role="group" aria-label="Rentang waktu analitik TimescaleDB">
+              <button type="button" class="range-btn" data-range="1h">1 Jam</button>
+              <button type="button" class="range-btn is-active" data-range="6h">6 Jam</button>
+              <button type="button" class="range-btn" data-range="24h">24 Jam</button>
+              <button type="button" class="range-btn" data-range="7d">7 Hari</button>
+            </div>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="btn-export-csv" class="btn btn-secondary">
+              Ekspor CSV (TimescaleDB)
+            </button>
+            <button type="button" id="btn-export-pdf" class="btn btn-primary">
+              Cetak Laporan (PDF)
+            </button>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <!-- Grafik Deret Waktu TimescaleDB -->
+          <section class="panel-card chart-panel">
+            <div class="panel-head-inline">
+              <div>
+                <h2 class="panel-heading" id="chart-title">
+                  Tren tinggi muka air (cm) dan curah hujan (mm/jam) pada Jembatan Gondolayu, 6 jam terakhir
+                </h2>
+                <p class="panel-caption">
+                  Sumber: Managed TimescaleDB (D1) · Evaluasi ambang batas oleh AWS Lambda Rules Engine (D2)
+                </p>
+              </div>
+              <span class="status-badge" id="analytics-status-badge">Normal</span>
+            </div>
+
+            <div class="chart-stage">
+              <div id="chart-loading" class="inline-loading" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Memuat seri waktu dari Managed TimescaleDB...</span>
+              </div>
+              <canvas id="timeseries-canvas" width="760" height="310" aria-label="Grafik tren ketinggian air dan curah hujan"></canvas>
+            </div>
+
+            <div class="chart-legend-bar">
+              <span class="legend-item"><span class="line-swatch swatch-water"></span>Tinggi Muka Air (cm)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-rain"></span>Curah Hujan (mm/jam)</span>
+              <span class="legend-item"><span class="dash-swatch swatch-s3"></span>Ambang Siaga 3</span>
+              <span class="legend-item"><span class="dash-swatch swatch-s2"></span>Ambang Siaga 2</span>
+              <span class="legend-item"><span class="dash-swatch swatch-s1"></span>Ambang Siaga 1</span>
+            </div>
+          </section>
+
+          <!-- Integrasi Umpan Live CCTV Perkotaan Existing -->
+          <section class="panel-card cctv-panel">
+            <div class="panel-head-inline">
+              <div>
+                <h2 class="panel-heading" id="cctv-panel-title">CCTV Diskominfo Jembatan Gondolayu</h2>
+                <p class="panel-caption">Integrasi CCTV perkotaan existing untuk verifikasi visual lapangan</p>
+              </div>
+              <span class="status-badge badge-neutral" id="cctv-cam-id">CAM-DISKOM-01</span>
+            </div>
+
+            <div class="cctv-viewport">
+              <canvas id="cctv-canvas" width="480" height="270" aria-label="Visualisasi simulasi umpan CCTV lapangan"></canvas>
+            </div>
+
+            <div class="cctv-telemetry-footer">
+              <span class="tabular" id="cctv-meta-reading">Level Radar: 94 cm · Hujan: 12,4 mm/jam</span>
+              <button type="button" id="btn-snapshot-cctv" class="btn btn-secondary btn-sm">
+                Simpan Tangkapan Verifikasi
+              </button>
+            </div>
+            <p class="field-feedback is-success" id="cctv-snapshot-msg" role="status" hidden></p>
+          </section>
+        </div>
+
+        <!-- Pengaturan Ambang Batas D2 (BPBD RBAC) -->
+        <section class="panel-card threshold-panel">
+          <div class="panel-head-inline">
+            <div>
+              <h2 class="panel-heading">Konfigurasi Ambang Batas Kewaspadaan (DB D2 · Akses RBAC BPBD)</h2>
+              <p class="panel-caption">
+                Perubahan ambang batas langsung dievaluasi ulang oleh AWS Lambda Rules Engine dan memperbarui status peta serta aplikasi warga.
+              </p>
+            </div>
+          </div>
+
+          <form id="threshold-form" class="threshold-form" novalidate>
+            <div class="threshold-inputs">
+              <div class="form-field">
+                <label for="input-th-s3">Ambang Siaga 3 (cm)</label>
+                <input type="number" id="input-th-s3" class="text-input tabular" min="40" max="260" required />
+              </div>
+              <div class="form-field">
+                <label for="input-th-s2">Ambang Siaga 2 (cm)</label>
+                <input type="number" id="input-th-s2" class="text-input tabular" min="60" max="280" required />
+              </div>
+              <div class="form-field">
+                <label for="input-th-s1">Ambang Siaga 1 (cm)</label>
+                <input type="number" id="input-th-s1" class="text-input tabular" min="80" max="295" required />
+              </div>
+              <div class="threshold-submit-cell">
+                <button type="submit" class="btn btn-primary">Simpan Ambang Batas D2</button>
+              </div>
+            </div>
+            <p id="threshold-feedback" class="field-feedback" role="status" aria-live="polite" hidden></p>
+          </form>
+        </section>
+      </div>
+
+      <!-- SUB-VIEW 1C: TIKET LAPORAN WARGA (D3) & PEMELIHARAAN DPUPKP (MOCKUP 3) -->
+      <div id="cc-view-tickets" class="cc-view" hidden>
+        <div class="tickets-layout">
+          <section class="panel-card tickets-list-card">
+            <div class="panel-head-inline">
+              <div>
+                <h2 class="panel-heading">Antrean Tiket Laporan Warga (DB D3)</h2>
+                <p class="panel-caption">
+                  Data pelapor dianonimisasi otomatis sesuai UU PDP No. 27/2022. Laporan baru dari tab Mobile EWS langsung masuk di sini.
+                </p>
+              </div>
+            </div>
+
+            <div class="filter-bar compact-filter">
+              <select id="filter-ticket-status" class="select-input select-sm" aria-label="Filter status tiket">
+                <option value="all">Semua Status Tiket</option>
+                <option value="Menunggu Validasi">Menunggu Validasi</option>
+                <option value="Tervalidasi">Tervalidasi BPBD</option>
+                <option value="Ditugaskan DPUPKP">Ditugaskan DPUPKP</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+              <input
+                type="search"
+                id="search-ticket"
+                class="text-input input-sm"
+                placeholder="Cari lokasi, kategori, atau ID tiket..."
+                aria-label="Cari tiket laporan warga"
+              />
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID &amp; Waktu</th>
+                    <th scope="col">Lokasi &amp; Kategori</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="cc-tickets-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="tickets-empty-state" class="inline-empty-state" hidden>
+              <p>Tidak ada tiket laporan warga yang sesuai dengan filter saat ini.</p>
+              <button type="button" id="btn-reset-ticket-filter" class="btn btn-secondary btn-sm">
+                Tampilkan Semua Tiket
+              </button>
+            </div>
+          </section>
+
+          <aside class="panel-card ticket-detail-card" id="ticket-detail-panel" aria-label="Detail validasi tiket laporan warga">
+            <h2 class="panel-heading">Panel Validasi BPBD &amp; Penugasan DPUPKP</h2>
+            <div id="ticket-detail-body"></div>
+          </aside>
+        </div>
+
+        <!-- Inventarisasi & Jadwal Pemeliharaan Drainase DPUPKP -->
+        <section class="panel-card maintenance-card">
+          <div class="panel-head-inline">
+            <div>
+              <h2 class="panel-heading">Inventarisasi &amp; Jadwal Pemeliharaan Drainase (DPUPKP)</h2>
+              <p class="panel-caption">
+                Terintegrasi dengan penugasan tiket warga dan agenda perawatan rutin sensor radar serta saluran air hujan (SAH).
+              </p>
+            </div>
+            <button type="button" id="btn-toggle-maint-form" class="btn btn-secondary btn-sm">
+              Tambah Jadwal Pemeliharaan
+            </button>
+          </div>
+
+          <form id="maint-form" class="maint-form" hidden novalidate>
+            <div class="maint-form-grid">
+              <div class="form-field">
+                <label for="maint-asset">Aset / Segmen Saluran</label>
+                <input type="text" id="maint-asset" class="text-input" placeholder="Contoh: Gorong-gorong Jl. Malioboro Segmen Utara" required />
+              </div>
+              <div class="form-field">
+                <label for="maint-das">Koridor DAS</label>
+                <select id="maint-das" class="select-input">
+                  <option value="DAS Code">DAS Code</option>
+                  <option value="DAS Winongo">DAS Winongo</option>
+                  <option value="DAS Gajahwong">DAS Gajahwong</option>
+                  <option value="Saluran Perkotaan">Saluran Perkotaan</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="maint-activity">Rencana Kegiatan</label>
+                <input type="text" id="maint-activity" class="text-input" placeholder="Contoh: Pengerukan sedimentasi dan pembersihan inlet" required />
+              </div>
+              <div class="form-field">
+                <label for="maint-schedule">Jadwal Pelaksanaan</label>
+                <input type="text" id="maint-schedule" class="text-input" placeholder="Contoh: Kamis, 09:00 WIB" required />
+              </div>
+            </div>
+            <div class="maint-form-actions">
+              <p id="maint-form-error" class="field-feedback is-error" hidden></p>
+              <button type="button" id="btn-cancel-maint" class="btn btn-secondary btn-sm">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Jadwal DPUPKP</button>
+            </div>
+          </form>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Aset Drainase / Node</th>
+                  <th scope="col">Kegiatan Pemeliharaan</th>
+                  <th scope="col">Unit Pelaksana</th>
+                  <th scope="col">Jadwal</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="cc-maint-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 2: ENTERPRISE MOBILE EWS APP (PoV MASYARAKAT & RELAWAN)
+         ============================================================ -->
+    <section
+      id="panel-mobile"
+      class="pov-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-mobile"
+      hidden
+    >
+      <div class="mobile-pov-layout">
+        <!-- Kolom Utama: Simulasi Aplikasi Mobile EWS (Flutter PoV Masyarakat) -->
+        <div class="handset-stage">
+          <div class="handset-frame" aria-label="Simulasi antarmuka Enterprise Mobile EWS App">
+            <div class="handset-statusbar" aria-hidden="true">
+              <span class="tabular" id="mobile-status-time">18:15</span>
+              <span class="handset-carrier">4G · GPS Aktif</span>
+            </div>
+
+            <div class="mobile-app-header">
+              <div class="mobile-app-brand">
+                <img src="./assets/logo-nbiot.png" alt="Logo Smart EWS" width="26" height="26" />
+                <div>
+                  <h2 class="mobile-app-title">Smart EWS Warga</h2>
+                  <p class="mobile-app-sub">Kota Yogyakarta · Terhubung JSS</p>
+                </div>
+              </div>
+              <label class="sr-only" for="citizen-location-select">Pilih lokasi simulasi warga</label>
+              <select id="citizen-location-select" class="mobile-loc-select"></select>
+            </div>
+
+            <!-- Konten Scrollable di Dalam Layar Mobile -->
+            <div class="mobile-screen-body" id="mobile-screen-body">
+              <!-- MOBILE TAB 1: BERANDA & PETA KERAWANAN (MOCKUP 4) -->
+              <div id="m-view-home" class="mobile-view is-active">
+                <section class="m-alert-card" id="m-hero-alert">
+                  <div class="m-alert-head">
+                    <span class="status-badge" id="m-status-badge">Normal</span>
+                    <span class="m-distance tabular" id="m-node-distance">110 m dari lokasi Anda</span>
+                  </div>
+                  <h3 class="m-alert-title" id="m-alert-headline">Kondisi Drainase Aman</h3>
+                  <p class="m-alert-desc" id="m-alert-summary">
+                    Sensor Jembatan Gondolayu membaca tinggi muka air 94 cm dengan curah hujan 12,4 mm/jam.
+                  </p>
+                  <div class="m-telemetry-strip">
+                    <div>
+                      <span class="m-metric-lbl">Muka Air</span>
+                      <strong class="tabular" id="m-metric-level">94 cm</strong>
+                    </div>
+                    <div>
+                      <span class="m-metric-lbl">Curah Hujan</span>
+                      <strong class="tabular" id="m-metric-rain">12,4 mm/jam</strong>
+                    </div>
+                    <div>
+                      <span class="m-metric-lbl">Kenaikan</span>
+                      <strong class="tabular" id="m-metric-rise">+6 cm/jam</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Peta Kerawanan Sekitar Warga -->
+                <section class="m-section">
+                  <div class="m-section-head">
+                    <h3>Peta Genangan Sekitar Anda</h3>
+                    <span class="m-section-note">Ketuk titik sensor</span>
+                  </div>
+                  <div class="m-minimap-wrap">
+                    <canvas id="mobile-minimap-canvas" width="340" height="175" aria-label="Peta kerawanan genangan sekitar lokasi warga"></canvas>
+                  </div>
+                </section>
+
+                <!-- Panduan Langkah Kesiapsiagaan Sesuai Status Siaga -->
+                <section class="m-section">
+                  <div class="m-section-head">
+                    <h3>Langkah Kesiapsiagaan Warga</h3>
+                  </div>
+                  <ul class="m-guidance-list" id="m-guidance-list"></ul>
+                </section>
+
+                <div class="m-quick-actions">
+                  <button type="button" class="btn btn-primary btn-block" id="btn-m-goto-report">
+                    Laporkan Genangan / Saluran Tersumbat
+                  </button>
+                </div>
+              </div>
+
+              <!-- MOBILE TAB 2: FORMULIR PELAPORAN WARGA (MOCKUP 5) -->
+              <div id="m-view-report" class="mobile-view" hidden>
+                <div class="m-section-head">
+                  <h3>Lapor Kendala Drainase</h3>
+                  <span class="m-section-note">Tersinkron ke BPBD &amp; DPUPKP</span>
+                </div>
+
+                <form id="citizen-report-form" class="m-form" novalidate>
+                  <fieldset class="m-fieldset">
+                    <legend>Kategori Kendala</legend>
+                    <div class="chip-grid" id="report-category-group">
+                      <label class="choice-chip">
+                        <input type="radio" name="category" value="Genangan Jalan" checked />
+                        <span>Genangan Jalan</span>
+                      </label>
+                      <label class="choice-chip">
+                        <input type="radio" name="category" value="Saluran Tersumbat Sampah" />
+                        <span>Saluran Tersumbat</span>
+                      </label>
+                      <label class="choice-chip">
+                        <input type="radio" name="category" value="Sedimentasi / Pendangkalan" />
+                        <span>Sedimentasi</span>
+                      </label>
+                      <label class="choice-chip">
+                        <input type="radio" name="category" value="Talud / Gorong-gorong Rusak" />
+                        <span>Talud / Saluran Rusak</span>
+                      </label>
+                    </div>
+                  </fieldset>
+
+                  <div class="form-field">
+                    <label for="report-photo-file">Foto Kondisi Lapangan</label>
+                    <div class="photo-upload-box">
+                      <div class="photo-preview-frame" id="report-photo-preview">
+                        <canvas id="report-sample-canvas" width="310" height="112"></canvas>
+                        <img id="report-uploaded-img" alt="Pratinjau foto laporan warga" hidden />
+                      </div>
+                      <div class="photo-controls">
+                        <label class="btn btn-secondary btn-sm file-btn" for="report-photo-file">
+                          Pilih Foto Perangkat
+                        </label>
+                        <input type="file" id="report-photo-file" accept="image/*" class="sr-only" />
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-cycle-sample-photo">
+                          Ganti Contoh Kondisi
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <div class="pin-head">
+                      <label>Konfirmasi Pin GPS Lokasi</label>
+                      <button type="button" class="link-btn" id="btn-reset-gps-pin">
+                        Gunakan Lokasi Saya
+                      </button>
+                    </div>
+                    <p class="m-helper-text">Ketuk peta di bawah untuk menyesuaikan titik pin laporan.</p>
+                    <canvas id="report-pin-canvas" class="pin-map-canvas" width="330" height="140" aria-label="Peta konfirmasi pin koordinat GPS laporan"></canvas>
+                    <div class="gps-readout-row">
+                      <span id="report-gps-address">Bantaran Code, Gondolayu (Jetis)</span>
+                      <span class="tabular" id="report-gps-coords">-7.7834, 110.3690</span>
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="report-desc">Deskripsi Singkat Kondisi</label>
+                    <textarea
+                      id="report-desc"
+                      class="text-input"
+                      rows="3"
+                      placeholder="Contoh: Selokan di tepi jalan tertutup ranting dan air meluap setinggi mata kaki..."
+                      required
+                    ></textarea>
+                    <p id="report-desc-error" class="field-feedback is-error" hidden></p>
+                  </div>
+
+                  <p class="privacy-note">
+                    Identitas pelapor dianonimisasi otomatis oleh sistem sesuai UU PDP No. 27/2022 sebelum ditampilkan di Command Center.
+                  </p>
+
+                  <button type="submit" id="btn-submit-report" class="btn btn-primary btn-block">
+                    Kirim Laporan ke BPBD &amp; DPUPKP
+                  </button>
+                </form>
+              </div>
+
+              <!-- MOBILE TAB 3: PELACAKAN STATUS LAPORAN & NOTIFIKASI -->
+              <div id="m-view-track" class="mobile-view" hidden>
+                <div class="m-section-head">
+                  <h3>Pelacakan Laporan Anda</h3>
+                  <span class="m-section-note tabular" id="m-track-count">3 laporan</span>
+                </div>
+                <p id="m-report-success" class="field-feedback is-success" role="status" hidden></p>
+                <div id="m-track-list" class="m-track-list"></div>
+              </div>
+            </div>
+
+            <!-- Mobile Bottom Navigation (reserved space, 44px+ tap targets) -->
+            <nav class="mobile-bottom-nav" role="tablist" aria-label="Navigasi aplikasi Mobile EWS">
+              <button type="button" class="m-nav-btn is-active" role="tab" aria-selected="true" data-m-view="home">
+                <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3 9.5L10 3.5L17 9.5V16.5H12.5V12H7.5V16.5H3V9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+                <span>Beranda</span>
+              </button>
+              <button type="button" class="m-nav-btn" role="tab" aria-selected="false" data-m-view="report">
+                <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M10 6.8V13.2M6.8 10H13.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <span>Lapor</span>
+              </button>
+              <button type="button" class="m-nav-btn" role="tab" aria-selected="false" data-m-view="track">
+                <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 5.5H16M4 10H16M4 14.5H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <span>Status</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Kolom Pendamping: Pratinjau Notifikasi Multi-Kanal (AWS SNS -> FCM / WhatsApp / SMS) -->
+        <aside class="channels-companion" aria-label="Pratinjau distribusi peringatan dini multi-kanal">
+          <section class="panel-card">
+            <div class="panel-head-inline">
+              <div>
+                <h2 class="panel-heading">Distribusi Peringatan Dini Multi-Kanal (AWS SNS)</h2>
+                <p class="panel-caption">
+                  Redundansi pengiriman peringatan ke warga melalui Firebase FCM, WhatsApp Broadcast, dan SMS Gateway secara bersamaan.
+                </p>
+              </div>
+            </div>
+
+            <div class="channel-tabs" role="tablist" aria-label="Pilih kanal notifikasi">
+              <button type="button" class="channel-tab is-active" role="tab" aria-selected="true" data-channel="fcm">
+                Firebase FCM Push
+              </button>
+              <button type="button" class="channel-tab" role="tab" aria-selected="false" data-channel="wa">
+                WhatsApp Broadcast
+              </button>
+              <button type="button" class="channel-tab" role="tab" aria-selected="false" data-channel="sms">
+                SMS Gateway Cadangan
+              </button>
+            </div>
+
+            <div id="channel-preview-stage" class="channel-preview-stage"></div>
+
+            <div class="quick-trigger-box">
+              <p class="quick-trigger-title">Uji Reaksi Aplikasi Warga Terhadap Kenaikan Air</p>
+              <p class="panel-caption">
+                Tekan skenario di bawah untuk melihat status di aplikasi Mobile EWS dan isi notifikasi FCM/WhatsApp/SMS berubah langsung.
+              </p>
+              <div class="quick-trigger-buttons">
+                <button type="button" class="btn btn-secondary btn-sm" data-quick-scenario="normal">
+                  Kondisi Normal
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-quick-scenario="code-siaga2">
+                  Picu Siaga 2 (DAS Code)
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" data-quick-scenario="ekstrem-siaga1">
+                  Picu Siaga 1 (Darurat)
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="panel-head-inline">
+              <h3 class="panel-heading">Log Sinkronisasi Lintas Perspektif (CC &lt;-&gt; Mobile)</h3>
+              <span class="count-label tabular" id="sync-log-count">0 kejadian</span>
+            </div>
+            <p class="panel-caption">
+              Mencatat kejadian langsung antara sensor, AWS Lambda/SNS, Web GIS Command Center, dan aplikasi warga.
+            </p>
+            <ul id="sync-event-log" class="sync-log-list"></ul>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast feedback non-intrusif untuk konfirmasi aksi -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
