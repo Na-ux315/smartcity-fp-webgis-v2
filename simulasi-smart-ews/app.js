@@ -969,52 +969,8 @@
   // ============================================================
   // VIEW 3: TIKET & PEMELIHARAAN DPUPKP
   // ============================================================
-  function drawDrainagePhoto(canvas, preset) {
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(0, h * 0.42, w, h * 0.58);
-    ctx.fillStyle = '#64748B';
-    ctx.fillRect(0, 0, w, h * 0.30);
-    ctx.fillStyle = '#0F172A';
-    ctx.fillRect(w * 0.24, h * 0.34, w * 0.52, h * 0.25);
-
-    for (let x = w * 0.27; x < w * 0.74; x += 14) {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x, h * 0.34, 4, h * 0.25);
-    }
-
-    if (preset === 'genangan') {
-      ctx.fillStyle = 'rgba(56, 130, 184, 0.58)';
-      ctx.fillRect(0, h * 0.45, w, h * 0.55);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.72, 78, 14, 0, 0, Math.PI * 2); ctx.stroke();
-    } else if (preset === 'tersumbat') {
-      ctx.fillStyle = '#78350F';
-      ctx.beginPath(); ctx.ellipse(w * 0.48, h * 0.47, 54, 15, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#15803D'; ctx.fillRect(w * 0.36, h * 0.41, 20, 9);
-      ctx.fillStyle = '#CBD5E1'; ctx.fillRect(w * 0.53, h * 0.42, 16, 10);
-    } else {
-      ctx.fillStyle = '#7C5A3C';
-      ctx.fillRect(w * 0.24, h * 0.45, w * 0.52, h * 0.14);
-    }
-
-    ctx.fillStyle = 'rgba(6, 10, 9, 0.8)';
-    ctx.fillRect(0, h - 22, w, 22);
-    ctx.fillStyle = '#E8F1ED';
-    ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
-    const labels = {
-      genangan: 'Contoh kondisi PoC: genangan jalan perkotaan',
-      tersumbat: 'Contoh kondisi PoC: grill inlet tersumbat sampah',
-      sedimentasi: 'Contoh kondisi PoC: sedimentasi bak kontrol'
-    };
-    ctx.fillText(labels[preset] || 'Dokumentasi PoC', 8, h - 7);
+  function getReportPhoto(preset) {
+    return DATA.REPORT_PHOTOS[preset] || DATA.REPORT_PHOTOS.genangan;
   }
 
   function renderTicketsView() {
@@ -1060,9 +1016,10 @@
     }
 
     const node = getNode(t.nearestNodeId);
-    const photoHtml = t.photoDataUrl
-      ? `<img src="${esc(t.photoDataUrl)}" alt="Foto laporan ${esc(t.id)}" />`
-      : `<canvas id="detail-ticket-photo-canvas" width="380" height="145"></canvas>`;
+    const photoObj = getReportPhoto(t.photoPreset);
+    const photoSrc = t.photoDataUrl || photoObj.src;
+    const photoCap = t.photoDataUrl ? 'Foto unggahan langsung pelapor (Mobile EWS)' : photoObj.caption;
+    const photoHtml = `<img src="${esc(photoSrc)}" alt="${esc(photoCap)}" /><span class="tk-photo-cap">${esc(photoCap)}</span>`;
 
     box.innerHTML = `
       <div class="insp-head" style="margin-top:4px;">
@@ -1097,8 +1054,6 @@
         </div>
       </div>
     `;
-
-    if (!t.photoDataUrl) drawDrainagePhoto(document.getElementById('detail-ticket-photo-canvas'), t.photoPreset);
 
     document.getElementById('btn-tkt-goto-cctv')?.addEventListener('click', () => {
       state.selectedNodeId = t.nearestNodeId;
@@ -1271,16 +1226,19 @@
   }
 
   function renderMobileReportPreview() {
-    const sampleCanvas = document.getElementById('report-sample-canvas');
-    const uploadedImg = document.getElementById('report-uploaded-img');
-    if (state.uploadedPhotoUrl) {
-      sampleCanvas.hidden = true;
-      uploadedImg.hidden = false;
-      uploadedImg.src = state.uploadedPhotoUrl;
-    } else {
-      uploadedImg.hidden = true;
-      sampleCanvas.hidden = false;
-      drawDrainagePhoto(sampleCanvas, SAMPLE_PHOTOS[state.samplePhotoIdx]);
+    const imgEl = document.getElementById('report-preview-img');
+    const capEl = document.getElementById('report-photo-caption');
+    if (imgEl) {
+      if (state.uploadedPhotoUrl) {
+        imgEl.src = state.uploadedPhotoUrl;
+        imgEl.alt = 'Foto unggahan pelapor';
+        if (capEl) capEl.textContent = 'Foto unggahan dari perangkat Anda';
+      } else {
+        const photoObj = getReportPhoto(SAMPLE_PHOTOS[state.samplePhotoIdx]);
+        imgEl.src = photoObj.src;
+        imgEl.alt = photoObj.caption;
+        if (capEl) capEl.textContent = photoObj.caption;
+      }
     }
     drawMobileMiniMap('report-pin-canvas', state.reportPin.lat, state.reportPin.lng, true);
     document.getElementById('report-gps-address').textContent = state.reportPin.address;
@@ -1816,6 +1774,17 @@
       state.uploadedPhotoUrl = null;
       state.samplePhotoIdx = (state.samplePhotoIdx + 1) % SAMPLE_PHOTOS.length;
       renderMobileReportPreview();
+    });
+
+    document.querySelectorAll('input[name="category"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (state.uploadedPhotoUrl) return;
+        const val = radio.value.toLowerCase();
+        if (val.includes('tersumbat')) state.samplePhotoIdx = 1;
+        else if (val.includes('sedimentasi')) state.samplePhotoIdx = 2;
+        else state.samplePhotoIdx = 0;
+        renderMobileReportPreview();
+      });
     });
 
     document.getElementById('citizen-report-form').addEventListener('submit', e => {

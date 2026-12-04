@@ -419,6 +419,22 @@ window.SMART_EWS_DATA = (() => {
     }
   };
 
+  // Foto kondisi nyata untuk laporan warga (DB D3 & Mobile EWS App)
+  const REPORT_PHOTOS = {
+    genangan: {
+      src: './assets/genangan%20air%20dijalan.jpeg',
+      caption: 'Dokumentasi lapangan: genangan air di jalan perkotaan'
+    },
+    tersumbat: {
+      src: './assets/saluran%20tersumbat%20sampah.jpg',
+      caption: 'Dokumentasi lapangan: saluran drainase tersumbat sampah'
+    },
+    sedimentasi: {
+      src: './assets/sedimentasi%20pendangkalan.webp',
+      caption: 'Dokumentasi lapangan: sedimentasi dan pendangkalan saluran'
+    }
+  };
+
   // Daftar tiket awal pada DB D3 (pelapor teranonimisasi sesuai UU PDP No. 27/2022)
   const INITIAL_TICKETS = [
     {
@@ -516,6 +532,7 @@ window.SMART_EWS_DATA = (() => {
   return {
     YOGYA_CENTER,
     CCTV_FEEDS,
+    REPORT_PHOTOS,
     RIVER_CORRIDORS,
     STATUS_META,
     INITIAL_NODES,

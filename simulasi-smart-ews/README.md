@@ -68,11 +68,14 @@ simulasi-smart-ews/
 ├── Node Sensor Smart EWS NB-IoT - Viewer 3D.html # Viewer 3D interaktif Three.js 10 komponen hardware node sensor (file asli bernama menggunakan tanda pisah panjang)
 ├── README.md                                     # Dokumentasi fitur dan panduan menjalankan simulasi
 └── assets/
-    ├── logo-its.png                   # Logo Institut Teknologi Sepuluh Nopember
-    ├── logo-nbiot.png                 # Logo proyek Smart EWS NB-IoT Yogyakarta
-    ├── Recording 2026-12-04 195334.mp4  # Umpan CCTV Kamera 1 (DAS Code)
-    ├── Recording 2026-12-04 195651.mp4  # Umpan CCTV Kamera 2 (Kali Belik & Winongo)
-    └── Recording 2026-12-04 195856.mp4  # Umpan CCTV Kamera 3 (Gajahwong & Kotagede)
+    ├── logo-its.png                      # Logo Institut Teknologi Sepuluh Nopember
+    ├── logo-nbiot.png                    # Logo proyek Smart EWS NB-IoT Yogyakarta
+    ├── genangan air dijalan.jpeg         # Foto kondisi laporan warga: genangan jalan
+    ├── saluran tersumbat sampah.jpg      # Foto kondisi laporan warga: saluran tersumbat
+    ├── sedimentasi pendangkalan.webp     # Foto kondisi laporan warga: sedimentasi
+    ├── Recording 2026-12-04 195334.mp4   # Umpan CCTV Kamera 1 (DAS Code)
+    ├── Recording 2026-12-04 195651.mp4   # Umpan CCTV Kamera 2 (Kali Belik & Winongo)
+    └── Recording 2026-12-04 195856.mp4   # Umpan CCTV Kamera 3 (Gajahwong & Kotagede)
 ```
 
 - **Teknologi:** HTML5, CSS3 (CSS Variables, Grid/Flexbox), Vanilla JavaScript, Canvas 2D API, serta [Leaflet 1.9.4](https://leafletjs.com/) dan tile peta OpenStreetMap via CDN.
@@ -113,7 +116,7 @@ Menggunakan server HTTP lokal memastikan tile OpenStreetMap dan fitur unduh/ceta
 Jalankan perintah berikut di PowerShell dari dalam folder `simulasi-smart-ews`:
 
 ```powershell
-node -e "const h=require('http'),f=require('fs'),p=require('path'),root=p.resolve('.'),m={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.png':'image/png','.mp4':'video/mp4'};h.createServer((q,s)=>{const u=decodeURIComponent((q.url||'/').split('?')[0]),r=u==='/'?'index.html':u.replace(/^\/+/,''),fp=p.resolve(root,r);if(!fp.startsWith(root)){s.writeHead(403);return s.end('Forbidden');}f.stat(fp,(e,st)=>{if(e||!st.isFile()){s.writeHead(404);return s.end('Not found');}const ct=m[p.extname(fp).toLowerCase()]||'application/octet-stream',rng=q.headers.range;if(rng){const [a,b]=rng.replace(/bytes=/,'').split('-'),start=parseInt(a,10),end=b?parseInt(b,10):st.size-1;s.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+st.size,'Accept-Ranges':'bytes','Content-Length':end-start+1,'Content-Type':ct});return f.createReadStream(fp,{start,end}).pipe(s);}s.writeHead(200,{'Content-Length':st.size,'Accept-Ranges':'bytes','Content-Type':ct});f.createReadStream(fp).pipe(s);});}).listen(4173,'127.0.0.1',()=>console.log('Server aktif di http://127.0.0.1:4173/'));"
+node -e "const h=require('http'),f=require('fs'),p=require('path'),root=p.resolve('.'),m={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4'};h.createServer((q,s)=>{const u=decodeURIComponent((q.url||'/').split('?')[0]),r=u==='/'?'index.html':u.replace(/^\/+/,''),fp=p.resolve(root,r);if(!fp.startsWith(root)){s.writeHead(403);return s.end('Forbidden');}f.stat(fp,(e,st)=>{if(e||!st.isFile()){s.writeHead(404);return s.end('Not found');}const ct=m[p.extname(fp).toLowerCase()]||'application/octet-stream',rng=q.headers.range;if(rng){const [a,b]=rng.replace(/bytes=/,'').split('-'),start=parseInt(a,10),end=b?parseInt(b,10):st.size-1;s.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+st.size,'Accept-Ranges':'bytes','Content-Length':end-start+1,'Content-Type':ct});return f.createReadStream(fp,{start,end}).pipe(s);}s.writeHead(200,{'Content-Length':st.size,'Accept-Ranges':'bytes','Content-Type':ct});f.createReadStream(fp).pipe(s);});}).listen(4173,'127.0.0.1',()=>console.log('Server aktif di http://127.0.0.1:4173/'));"
 ```
 
 Setelah server berjalan, buka `http://127.0.0.1:4173/` di browser. Tekan `Ctrl + C` di terminal untuk menghentikan server.
