@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Node Sensor Smart EWS NB-IoT — Viewer 3D</title>
+<style>
+:root{--bg:#e9eff5;--panel:#ffffffee;--ink:#17222d;--mute:#5b6b7a;--line:#cfdae4;--acc:#1673d6;--plane:#f6f9fc;--grid:#c2d2e0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--panel:#1a2128ee;--ink:#e6edf3;--mute:#93a3b2;--line:#2c3844;--acc:#4da3ff;--plane:#1b232b;--grid:#2e3d4b}}
+:root[data-theme="dark"]{--bg:#12171c;--panel:#1a2128ee;--ink:#e6edf3;--mute:#93a3b2;--line:#2c3844;--acc:#4da3ff;--plane:#1b232b;--grid:#2e3d4b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.1px}
+h1 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:7px 13px;font:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,.item:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.ctl input[type=range]{width:150px;accent-color:var(--acc)}
+.btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;cursor:pointer}
+main{flex:1;display:flex;min-height:0}
+aside{width:310px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#list{overflow:auto;padding:6px;flex:1;min-height:90px}
+.item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.item.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.dot{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid #0003}
+.item span.n{flex:1;min-width:0}
+.eye{border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:15px;padding:2px 4px}
+.eye[aria-pressed=false]{opacity:.35}
+#info{border-top:1px solid var(--line);padding:12px 14px;overflow:auto;max-height:46%}
+#info h2{margin:0 0 4px;font-size:15px}
+#info p{margin:6px 0;color:var(--mute)}
+#info b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px;color:var(--mute)}
+.tag.warn{border-color:#d9922b;color:#b87410}
+#stage{flex:1;position:relative;min-width:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:#0d1620;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
+#hint{position:absolute;left:12px;bottom:12px;color:var(--mute);font-size:12px;pointer-events:none}
+@media (max-width:820px){main{flex-direction:column-reverse}aside{width:100%;border-right:0;border-top:1px solid var(--line);height:44%}#info{max-height:50%}.ctl input[type=range]{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Node Sensor Smart EWS — NB-IoT<small>Proposal FP Smart City K35 Yogyakarta · skala ilustrasi, bukan ukuran asli</small></h1>
+  <div class="seg" role="group" aria-label="Mode tampilan">
+    <button id="mAsm" aria-pressed="true">Gabungan</button>
+    <button id="mExp" aria-pressed="false">Bongkar</button>
+    <button id="mSolo" aria-pressed="false">Satu komponen</button>
+  </div>
+  <label class="ctl">Rakit<input id="mix" type="range" min="0" max="100" value="0" aria-label="Tingkat bongkar">Bongkar</label>
+  <label class="ctl"><input id="spin" type="checkbox"> Putar otomatis</label>
+  <button class="btn" id="reset">Reset kamera</button>
+</header>
+<main>
+  <aside>
+    <div id="list" role="listbox" aria-label="Daftar komponen"></div>
+    <div id="info"></div>
+  </aside>
+  <div id="stage"><canvas id="c"></canvas><div id="tip"></div><div id="hint">Seret: putar 360° · Scroll/pinch: zoom · Klik komponen untuk memilih</div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const canvas=$('#c'),stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,100);
+const HOME_CAM=new THREE.Vector3(4.6,3.6,6.4), HOME_TGT=new THREE.Vector3(0,1.7,.3);
+camera.position.copy(HOME_CAM);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=22;controls.target.copy(HOME_TGT);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(4,8,5);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.3);fill.position.set(-5,2,-4);scene.add(fill);
+
+/* workplane + grid, themed */
+let grid,plane;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function theme(){
+  scene.background=new THREE.Color(css('--bg'));
+  if(grid){scene.remove(grid);grid.geometry.dispose()}
+  if(plane){scene.remove(plane)}
+  plane=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:css('--plane')}));
+  plane.rotation.x=-Math.PI/2;plane.position.y=-.01;scene.add(plane);
+  grid=new THREE.GridHelper(14,28,css('--grid'),css('--grid'));scene.add(grid);
+}
+theme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+/* ---------- komponen ---------- */
+const parts=[];
+function P(o){o.mats=[];o.g=new THREE.Group();o.g.userData.part=o;parts.push(o);return o}
+function mat(p,c,o){const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{}));p.mats.push(m);return m}
+function add(p,geo,m,x,y,z,rx,ry,rz){const s=new THREE.Mesh(geo,m);s.position.set(x||0,y||0,z||0);s.rotation.set(rx||0,ry||0,rz||0);s.userData.part=p;p.g.add(s);return s}
+const Cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||32), Bx=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+
+/* 1 Tiang */
+let p=P({id:'pole',name:'Mounting pole & lengan',layer:'Pendukung',color:'#8d9aa6',home:[0,0,0],ex:[0,0,-1.9],
+ spec:'Tiang baja + lengan horizontal untuk menggantung radar di atas saluran. Proposal mencatat mounting pole khusus belum tersedia dan perlu diadakan.',
+ role:'Menopang seluruh node di bantaran saluran drainase dan menempatkan radar tepat di atas permukaan air.'});
+let m=mat(p,0x8d9aa6,{metalness:.6,roughness:.35});
+add(p,Cy(.07,.07,3),m,0,1.5,0);add(p,Cy(.42,.42,.06),m,0,.03,0);
+add(p,Cy(.04,.04,1.55),m,.78,2.7,0,0,0,Math.PI/2);
+for(let i=0;i<4;i++)add(p,Cy(.025,.025,.05,12),mat(p,0x56626d),Math.cos(i*1.57+.8)*.3,.07,Math.sin(i*1.57+.8)*.3);
+add(p,Cy(.1,.1,.08),m,0,2.7,0);
+
+/* 2 Radar */
+p=P({id:'radar',name:'Sensor radar VEGAPULS 21',layer:'Perangkat',color:'#2b73b8',home:[1.5,2.42,0],ex:[1.9,-.25,.9],
+ spec:'Radar 80 GHz non-kontak, presisi ±2 mm, rentang saluran 0–3 m, proteksi IP68.',
+ role:'Mengukur jarak ke permukaan air tanpa terpengaruh uap, kotoran, atau sedimen; menjadi dasar status Siaga 3/2/1.'});
+add(p,Cy(.2,.2,.3),mat(p,0x2b73b8,{roughness:.4}),0,0,0);
+add(p,Cy(.13,.13,.1,6),mat(p,0x9aa6b2,{metalness:.6}),0,.2,0);
+add(p,new THREE.ConeGeometry(.2,.2,32),mat(p,0xe8eef3),0,-.25,0,Math.PI,0,0);
+add(p,Cy(.07,.07,.01),mat(p,0x1b2530),0,-.351,0);
+add(p,new THREE.TorusGeometry(.201,.012,8,32),mat(p,0xf2b134),0,.06,0,Math.PI/2,0,0);
+add(p,Cy(.018,.018,.28,10),mat(p,0x111418),.19,.22,0);
+
+/* 3 Rain gauge */
+p=P({id:'rain',name:'Digital tipping bucket rain gauge',layer:'Perangkat',color:'#d9e1e7',home:[0,3.3,0],ex:[0,1.8,0],
+ spec:'Mengukur intensitas dan akumulasi curah hujan lokal (mm/jam dan mm/hari); bahan tahan korosi dan cuaca outdoor.',
+ role:'Memberi data hujan setempat untuk dikorelasikan dengan kenaikan muka air, sehingga luapan terdeteksi lebih awal.'});
+m=mat(p,0xd9e1e7,{metalness:.3,roughness:.4});
+add(p,Cy(.32,.32,.5),m,0,0,0);
+const fun=add(p,Cy(.36,.17,.26,32,1,true),mat(p,0xeef3f6,{side:THREE.DoubleSide,metalness:.3}),0,.37,0);
+add(p,new THREE.TorusGeometry(.36,.015,8,36),mat(p,0xaab6c0),0,.5,0,Math.PI/2,0,0);
+add(p,Cy(.05,.05,.1),mat(p,0x56626d),0,.27,0);
+add(p,Cy(.04,.04,.14),mat(p,0x56626d),.3,-.32,0);
+add(p,Cy(.336,.336,.02),mat(p,0xf2b134),0,.1,0);
+
+/* 4 Enclosure */
+p=P({id:'box',name:'Enclosure IP67/IP68',layer:'Perangkat',color:'#9db4c4',home:[0,1.5,.25],ex:[0,0,1.7],
+ spec:'Rumah kedap air/debu untuk elektronik lapangan. Proposal mensyaratkan seluruh perangkat lapangan IP67/IP68. Ditampilkan transparan agar isi terlihat.',
+ role:'Melindungi modem, pengendali, dan baterai dari hujan ekstrem, kelembapan, dan debu.'});
+add(p,Bx(.9,1.1,.34),mat(p,0x9db4c4,{transparent:true,opacity:.22,roughness:.2,depthWrite:false}),0,0,0);
+const ed=new THREE.LineSegments(new THREE.EdgesGeometry(Bx(.9,1.1,.34)),new THREE.LineBasicMaterial({color:0x5c7a90}));ed.userData.part=p;p.g.add(ed);
+for(let i=-1;i<=1;i++)add(p,Cy(.04,.04,.1,12),mat(p,0x2a323a),i*.25,-.6,0);
+[-.3,.3].forEach(x=>add(p,Bx(.07,.12,.03),mat(p,0x2a323a),x,.5,.18));
+
+/* 5 Modem */
+p=P({id:'modem',name:'Modul Quectel BG95 / SIM7600',layer:'Perangkat',color:'#2f7d4f',home:[.22,1.75,.25],ex:[1.0,.5,2.7],
+ spec:'Transceiver NB-IoT / 4G LTE Cat-M1/Cat-1, daya rendah (deep sleep), local buffering dan retry otomatis.',
+ role:'Mengemas telemetri dan mengirim langsung ke AWS IoT Core lewat MQTT over TLS 1.2 / HTTPS, latensi < 3 detik.'});
+add(p,Bx(.3,.3,.03),mat(p,0x2f7d4f),0,0,0);
+add(p,Bx(.2,.2,.05),mat(p,0xb8c0c8,{metalness:.7,roughness:.3}),0,.02,.04);
+add(p,Bx(.05,.04,.03),mat(p,0xd8b04a,{metalness:.8}),.1,-.12,.03);
+add(p,Bx(.1,.03,.03),mat(p,0x1a1d21),-.07,-.12,.03);
+
+/* 6 SIM */
+p=P({id:'sim',name:'Kartu SIM M2M / IoT',layer:'Perangkat',color:'#d8b04a',home:[.22,1.45,.27],ex:[1.5,-.35,3.4],
+ spec:'SIM M2M operator Telkomsel atau Indosat IoT untuk akses NB-IoT/4G. Ada biaya langganan kuota rutin (OPEX).',
+ role:'Identitas dan akses jaringan seluler node ke core operator.'});
+add(p,Bx(.13,.17,.012),mat(p,0xeeeeee,{roughness:.4}),0,0,0);
+add(p,Bx(.08,.09,.016),mat(p,0xd8b04a,{metalness:.9,roughness:.25}),0,-.01,0);
+
+/* 7 Controller */
+p=P({id:'mcu',name:'Board pengendali & charge controller',layer:'Perangkat',color:'#1d6fa5',home:[-.22,1.75,.25],ex:[-1.0,.5,2.7],assumed:true,
+ spec:'Tidak disebut eksplisit di proposal. Ditambahkan sebagai asumsi teknis: mikrokontroler pembaca sensor serta pengatur pengisian panel surya ke baterai.',
+ role:'Membaca radar dan rain gauge, memantau tegangan baterai dan status pengisian (device telemetry), lalu memberi data ke modem.'});
+add(p,Bx(.36,.34,.03),mat(p,0x1d6fa5),0,0,0);
+add(p,Bx(.12,.12,.04),mat(p,0x1a1d21),-.06,.05,.035);
+add(p,Bx(.2,.06,.07),mat(p,0x4b8f5a),0,-.12,.05);
+add(p,Bx(.08,.1,.06),mat(p,0xb8c0c8,{metalness:.7}),.12,.06,.045);
+
+/* 8 Baterai */
+p=P({id:'bat',name:'Baterai LiFePO4',layer:'Perangkat',color:'#233b5c',home:[0,1.12,.25],ex:[0,-.9,2.6],
+ spec:'Baterai cadangan LiFePO4 agar node beroperasi mandiri 24/7 tanpa listrik PLN. Kapasitas perlu dipantau saat mendung panjang.',
+ role:'Menyimpan energi dari panel surya dan menyuplai node saat malam atau cuaca mendung.'});
+add(p,Bx(.62,.26,.2),mat(p,0x233b5c,{roughness:.5}),0,0,0);
+add(p,Bx(.5,.1,.005),mat(p,0xe8eef3),0,0,.103);
+add(p,Cy(.025,.025,.03,12),mat(p,0xd33a3a),-.2,.145,0);
+add(p,Cy(.025,.025,.03,12),mat(p,0x222222),.2,.145,0);
+
+/* 9 Antena */
+p=P({id:'ant',name:'Antena LTE',layer:'Perangkat',color:'#2a323a',home:[.3,2.35,.25],ex:[.9,1.3,1.8],assumed:true,
+ spec:'Tidak disebut eksplisit di proposal. Ditambahkan sebagai asumsi: modem seluler memerlukan antena untuk NB-IoT/4G.',
+ role:'Menjaga kualitas sinyal ke jaringan seluler, terutama saat hujan ekstrem.'});
+add(p,Cy(.05,.05,.1,16),mat(p,0x2a323a),0,-.25,0);
+add(p,Cy(.022,.022,.5,12),mat(p,0x2a323a),0,.05,0);
+
+/* 10 Panel surya */
+const cv=document.createElement('canvas');cv.width=256;cv.height=192;const cx=cv.getContext('2d');
+cx.fillStyle='#1b3b6b';cx.fillRect(0,0,256,192);cx.strokeStyle='#9fb6d6';cx.lineWidth=2;
+for(let i=0;i<=8;i++){cx.beginPath();cx.moveTo(i*32,0);cx.lineTo(i*32,192);cx.stroke()}
+for(let j=0;j<=6;j++){cx.beginPath();cx.moveTo(0,j*32);cx.lineTo(256,j*32);cx.stroke()}
+const tex=new THREE.CanvasTexture(cv);
+p=P({id:'solar',name:'Panel surya 10W',layer:'Perangkat',color:'#1b3b6b',home:[-.78,2.75,0],rot:[0,0,-.35],ex:[-2.1,.6,.4],
+ spec:'Panel surya 10W sebagai catu daya mandiri. Kinerja bergantung durasi dan intensitas matahari; mendung musim hujan jadi faktor pembatas.',
+ role:'Mengisi baterai LiFePO4 sehingga node tidak bergantung pada listrik PLN.'});
+add(p,new THREE.BoxGeometry(1.1,.04,.8),[mat(p,0xb8c0c8),mat(p,0xb8c0c8),new THREE.MeshStandardMaterial({map:tex,roughness:.3,metalness:.3}),mat(p,0x9aa6b2),mat(p,0xb8c0c8),mat(p,0xb8c0c8)],0,0,0);
+add(p,Cy(.025,.025,.3,10),mat(p,0x8d9aa6,{metalness:.6}),.52,-.08,0,0,0,.35);
+
+/* ---------- state ---------- */
+const list=$('#list'),info=$('#info');
+let mode='asm',tT=0,sel='radar';
+const vis={};const els={};
+parts.forEach(q=>{
+  q.home=new THREE.Vector3(...q.home);q.ex=new THREE.Vector3(...q.ex);
+  q.hq=new THREE.Quaternion().setFromEuler(new THREE.Euler(...(q.rot||[0,0,0])));
+  q.g.position.copy(q.home);q.g.quaternion.copy(q.hq);scene.add(q.g);
+  const b=new THREE.Box3().setFromObject(q.g);
+  q.g.updateMatrixWorld(true);
+  // pusat & ukuran pada orientasi identitas, untuk mode satu komponen
+  const sv=q.g.quaternion.clone(),sp=q.g.position.clone();
+  q.g.quaternion.identity();q.g.position.set(0,0,0);q.g.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(q.g);q.c=bb.getCenter(new THREE.Vector3());
+  const sz=bb.getSize(new THREE.Vector3());q.k=Math.min(2.6/Math.max(sz.x,sz.y,sz.z),3.2);
+  q.g.quaternion.copy(sv);q.g.position.copy(sp);
+  q.s=1;vis[q.id]=true;
+  const d=document.createElement('div');d.className='item';d.tabIndex=0;d.setAttribute('role','option');
+  d.innerHTML='<span class="dot" style="background:'+q.color+'"></span><span class="n">'+q.name+'</span><button class="eye" aria-pressed="true" aria-label="Tampilkan atau sembunyikan">●</button>';
+  d.addEventListener('click',e=>{if(e.target.classList.contains('eye')){vis[q.id]=!vis[q.id];e.target.setAttribute('aria-pressed',vis[q.id]);return}select(q.id)});
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(q.id)}});
+  list.appendChild(d);els[q.id]=d;
+});
+const byId=id=>parts.find(x=>x.id===id);
+function select(id){
+  sel=id;const q=byId(id);
+  Object.keys(els).forEach(k=>els[k].classList.toggle('sel',k===id));
+  info.innerHTML='<h2>'+q.name+'</h2><span class="tag">Layer '+q.layer+'</span>'+(q.assumed?'<span class="tag warn">Asumsi · tidak ada di proposal</span>':'<span class="tag">Sesuai proposal</span>')+
+   '<p><b>Spesifikasi.</b> '+q.spec+'</p><p><b>Fungsi.</b> '+q.role+'</p>';
+  mats();
+}
+function mats(){parts.forEach(q=>q.mats.forEach(mm=>{if(mm.emissive)mm.emissive.setHex(q.id===sel&&mode!=='solo'?0x1a5fb4:q.id===hov?0x0b2f5e:0x000000)}))}
+let hov=null;
+
+function setMode(mo){
+  mode=mo;
+  if(mo==='asm'){tT=0}if(mo==='exp'){tT=1}
+  $('#mix').value=tT*100;
+  [['asm','#mAsm'],['exp','#mExp'],['solo','#mSolo']].forEach(a=>$(a[1]).setAttribute('aria-pressed',mo===a[0]));
+  mats();
+}
+$('#mAsm').onclick=()=>setMode('asm');$('#mExp').onclick=()=>setMode('exp');$('#mSolo').onclick=()=>setMode('solo');
+$('#mix').oninput=e=>{mode='mix';tT=e.target.value/100;[['#mAsm',tT===0],['#mExp',tT===1],['#mSolo',false]].forEach(a=>$(a[0]).setAttribute('aria-pressed',a[1]));mats()};
+$('#reset').onclick=()=>{camera.position.copy(HOME_CAM);controls.target.copy(mode==='solo'?new THREE.Vector3():HOME_TGT)};
+$('#spin').onchange=e=>{controls.autoRotate=e.target.checked;controls.autoRotateSpeed=2.2};
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),tip=$('#tip');
+function pick(ev){
+  const r=canvas.getBoundingClientRect();mp.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mp,camera);
+  const hits=ray.intersectObjects(parts.filter(q=>q.g.visible).map(q=>q.g),true).filter(h=>h.object.userData.part);
+  const nb=hits.find(h=>h.object.userData.part.id!=='box');
+  return (nb||hits[0]||{}).object?.userData.part||null;
+}
+let down=null;
+canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){const q=pick(e);if(q)select(q.id)}down=null});
+canvas.addEventListener('pointermove',e=>{
+  if(e.buttons)return;const q=pick(e);const id=q?q.id:null;
+  if(id!==hov){hov=id;mats()}
+  canvas.style.cursor=q?'pointer':'grab';
+  if(q){const r=stage.getBoundingClientRect();tip.textContent=q.name;tip.style.display='block';tip.style.left=(e.clientX-r.left+12)+'px';tip.style.top=(e.clientY-r.top+12)+'px'}else tip.style.display='none';
+});
+canvas.addEventListener('pointerleave',()=>{tip.style.display='none';hov=null;mats()});
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+const clock=new THREE.Clock(),tmp=new THREE.Vector3(),idq=new THREE.Quaternion(),tgt=HOME_TGT.clone(),exTgt=new THREE.Vector3(0,1.5,.9);
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05),k=1-Math.exp(-dt*7);
+  const solo=mode==='solo';
+  parts.forEach(q=>{
+    const show=vis[q.id]&&(!solo||q.id===sel);
+    let ts,tp,tq;
+    if(solo){ts=show?q.k:.001;tp=tmp.copy(q.c).multiplyScalar(-q.k);tq=idq}
+    else{ts=show?1:.001;tp=tmp.copy(q.home).addScaledVector(q.ex,tT);tq=q.hq}
+    q.g.position.lerp(tp,k);q.g.quaternion.slerp(tq,k);q.s+=(ts-q.s)*k;q.g.scale.setScalar(q.s);
+    q.g.visible=q.s>.02||show;
+  });
+  const want=solo?tmp.set(0,0,0):tmp.copy(HOME_TGT).lerp(exTgt,tT);
+  controls.target.lerp(want,k*.6);
+  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+select('radar');setMode('asm');frame();
+})();
+</script>
+</body>
+</html>

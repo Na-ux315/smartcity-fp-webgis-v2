@@ -190,10 +190,10 @@ button, input, select, textarea {
   border: 1px solid transparent;
   border-bottom: 2px solid transparent;
   color: var(--ink-2);
-  padding: 7px 11px;
+  padding: 7px 9px;
   min-height: 38px;
   border-radius: var(--r-sm) var(--r-sm) 0 0;
-  font-size: 0.81rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -383,10 +383,26 @@ button, input, select, textarea {
   padding: 14px 16px 26px;
 }
 
-/* Mode Full-Bleed Map untuk Tab Pemantauan Real-Time (bar mengambang transparan di atas map penuh) */
-body.is-map-view .workspace {
+/* Mode Full-Bleed untuk Tab Pemantauan Real-Time & Viewer Hardware 3D */
+body.is-map-view .workspace,
+body.is-hardware-view .workspace {
   max-width: none;
   padding: 0;
+}
+
+.hw-frame-shell {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 104px);
+  min-height: 640px;
+  background: #12171c;
+}
+
+.hw-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
 }
 
 .panel {
@@ -398,12 +414,57 @@ body.is-map-view .workspace {
 }
 
 .panel-hud {
-  background: rgba(8, 15, 13, 0.76);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(138, 159, 152, 0.24);
+  background: rgba(7, 15, 13, 0.44);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(180, 214, 202, 0.22);
   border-radius: var(--r-md);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(220, 245, 236, 0.09);
+}
+
+.panel-hud .muted-sm,
+.panel-hud .metric-cap,
+.panel-hud .insp-health dt,
+.panel-hud .gauge-labels,
+.panel-hud .rf-top {
+  color: #9EB4AC;
+}
+
+.panel-hud .insp-metrics,
+.panel-hud .rank-btn,
+.panel-hud .health-item,
+.panel-hud .report-feed-btn {
+  background: rgba(12, 24, 20, 0.38);
+  border-color: rgba(164, 198, 186, 0.18);
+}
+
+.panel-hud .rank-btn:hover,
+.panel-hud .report-feed-btn:hover {
+  background: rgba(20, 38, 32, 0.56);
+}
+
+.panel-hud .rank-btn.is-top1 {
+  background: rgba(255, 90, 95, 0.16);
+  border-color: rgba(255, 90, 95, 0.48);
+}
+
+.panel-hud .btn-secondary {
+  background: rgba(18, 34, 29, 0.52);
+  border-color: rgba(164, 198, 186, 0.3);
+}
+
+.panel-hud .btn-secondary:hover {
+  background: rgba(26, 48, 41, 0.72);
+}
+
+.panel-hud .insp-health {
+  border-color: rgba(164, 198, 186, 0.18);
+}
+
+.panel-hud .gauge-track,
+.panel-hud .rank-bar,
+.panel-hud .das-track {
+  background: rgba(20, 38, 32, 0.55);
 }
 
 .panel-head {
@@ -460,10 +521,10 @@ body.is-map-view .workspace {
 }
 
 .field-glass {
-  background: rgba(8, 15, 13, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-color: rgba(138, 159, 152, 0.32);
+  background: rgba(7, 15, 13, 0.48);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-color: rgba(180, 214, 202, 0.26);
   border-radius: var(--r-sm);
 }
 
@@ -485,11 +546,11 @@ body.is-map-view .workspace {
 }
 
 .btn-glass {
-  background: rgba(8, 15, 13, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(7, 15, 13, 0.48);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   color: var(--ink);
-  border: 1px solid rgba(138, 159, 152, 0.34);
+  border: 1px solid rgba(180, 214, 202, 0.26);
   border-radius: var(--r-sm);
 }
 
@@ -667,7 +728,7 @@ body.is-map-view .workspace {
 
 /* Dark slate-emerald tactical color treatment on OpenStreetMap tiles */
 .leaflet-host .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(182deg) saturate(0.42) brightness(0.76) contrast(1.12);
+  filter: invert(100%) hue-rotate(182deg) saturate(0.46) brightness(0.86) contrast(1.1);
 }
 
 .leaflet-host .leaflet-control-attribution {
@@ -692,7 +753,7 @@ body.is-map-view .workspace {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 64px rgba(6, 10, 9, 0.88);
+  box-shadow: inset 0 0 36px rgba(6, 10, 9, 0.42);
   z-index: 450;
 }
 
@@ -736,10 +797,10 @@ body.is-map-view .workspace {
   gap: 6px;
   padding: 7px 12px;
   border-radius: var(--r-sm);
-  background: rgba(8, 15, 13, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(138, 159, 152, 0.32);
+  background: rgba(7, 15, 13, 0.48);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(180, 214, 202, 0.24);
   color: var(--ink);
   font-size: 0.78rem;
   font-weight: 600;
@@ -762,10 +823,10 @@ body.is-map-view .workspace {
 .map-ov-bl {
   left: 14px;
   bottom: 196px;
-  background: rgba(8, 15, 13, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(138, 159, 152, 0.28);
+  background: rgba(7, 15, 13, 0.48);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(180, 214, 202, 0.24);
   border-radius: var(--r-sm);
   padding: 7px 12px;
   display: flex;
@@ -864,10 +925,10 @@ body.is-map-view .workspace {
 
 .view-toggle {
   display: inline-flex;
-  background: rgba(8, 15, 13, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(138, 159, 152, 0.34);
+  background: rgba(7, 15, 13, 0.48);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(180, 214, 202, 0.26);
   border-radius: var(--r-sm);
   overflow: hidden;
 }
@@ -2401,11 +2462,13 @@ body.is-map-view .workspace {
 /* ============================================================
    RESPONSIVE BREAKPOINTS (1280px, 1080px, 720px)
    ============================================================ */
-@media (max-width: 1280px) {
+@media (max-width: 1340px) {
   .topbar {
     flex-wrap: wrap;
   }
+}
 
+@media (max-width: 1280px) {
   .map-ov-tl {
     right: 370px;
   }
@@ -2487,6 +2550,15 @@ body.is-map-view .workspace {
   body.is-map-view .workspace {
     padding-left: 12px;
     padding-right: 12px;
+  }
+
+  body.is-hardware-view .workspace {
+    padding: 0;
+  }
+
+  .hw-frame-shell {
+    height: calc(100dvh - 148px);
+    min-height: 540px;
   }
 
   .main-nav {

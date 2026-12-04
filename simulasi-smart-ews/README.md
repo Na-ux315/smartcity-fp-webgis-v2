@@ -43,7 +43,11 @@ Aplikasi web simulasi *Proof of Concept* (PoC) untuk proyek **Cellular NB-IoT & 
   - Tab **Status** pada layar ponsel menampilkan progres 4 tahap (`Terkirim`, `Validasi BPBD`, `Tim DPUPKP`, `Selesai`) yang langsung terbarui ketika operator memproses tiket di Tab 1.
   - Panel pendamping menampilkan pratinjau pesan otomatis lintas kanal (**Firebase FCM Push**, **WhatsApp Broadcast**, dan **SMS Gateway Cadangan**) beserta **Log Sinkronisasi Lintas Perspektif (CC <-> Mobile)**.
 
-### 3. Kontrol Skenario Global & Simulasi Local Buffering
+### 3. Tab Hardware 3D (Viewer 3D Node Sensor NB-IoT)
+
+- Memuat tampilan penuh [Node Sensor Smart EWS NB-IoT Viewer 3D](Node%20Sensor%20Smart%20EWS%20NB-IoT%20%E2%80%94%20Viewer%203D.html) berbasis **Three.js** tanpa pengurangan fitur, lengkap dengan mode **Gabungan**, **Bongkar**, **Satu komponen**, slider **Rakit/Bongkar**, tombol **Putar otomatis**, **Reset kamera**, kontrol orbit 360 derajat, serta daftar spesifikasi dan fungsi 10 komponen perangkat lapangan (tiang mounting, radar VEGAPULS 21, rain gauge, enclosure IP67/IP68, Quectel BG95, SIM M2M, charge controller, baterai LiFePO4, antena LTE, dan panel surya 10W).
+
+### 4. Kontrol Skenario Global & Simulasi Local Buffering
 
 Menu **Skenario Simulasi** pada bilah atas menyediakan 4 skenario uji:
 1. `Hujan Ringan (Normal / Siaga 3 Sagan)`
@@ -57,11 +61,12 @@ Menu **Skenario Simulasi** pada bilah atas menyediakan 4 skenario uji:
 
 ```text
 simulasi-smart-ews/
-├── index.html             # Struktur halaman utama, dual-tab PoV, dan kontrol aksesibilitas
-├── styles.css             # Tema dark command-center, emulator ponsel 3D, layout responsif, dan gaya cetak PDF
-├── data.js                # Dataset simulasi PoC: 8 node sensor, koridor 3 DAS, skenario, tiket D3, dan jadwal DPUPKP
-├── app.js                 # Mesin simulasi 4 lapis IoT, integrasi Leaflet + fallback offline, grafik Canvas, dan sinkronisasi 2 arah
-├── README.md              # Dokumentasi fitur dan panduan menjalankan simulasi
+├── index.html                                    # Struktur halaman utama, 5 tab navigasi, dan kontrol aksesibilitas
+├── styles.css                                    # Tema dark command-center, HUD kaca transparan, emulator 3D, dan gaya cetak PDF
+├── data.js                                       # Dataset simulasi PoC: 8 node sensor, koridor 3 DAS, skenario, tiket D3, dan jadwal DPUPKP
+├── app.js                                        # Mesin simulasi 4 lapis IoT, integrasi Leaflet + fallback offline, grafik Canvas, dan sinkronisasi 2 arah
+├── Node Sensor Smart EWS NB-IoT - Viewer 3D.html # Viewer 3D interaktif Three.js 10 komponen hardware node sensor (file asli bernama menggunakan tanda pisah panjang)
+├── README.md                                     # Dokumentasi fitur dan panduan menjalankan simulasi
 └── assets/
     ├── logo-its.png                   # Logo Institut Teknologi Sepuluh Nopember
     ├── logo-nbiot.png                 # Logo proyek Smart EWS NB-IoT Yogyakarta
@@ -127,7 +132,7 @@ Aplikasi mendukung parameter query URL opsional untuk membuka tampilan atau sken
 
 | Parameter | Nilai yang Didukung | Fungsi |
 | --- | --- | --- |
-| `pov` | `cc`, `mobile` | Memilih tab utama (Web GIS Command Center atau Mobile EWS App) |
+| `pov` | `cc`, `mobile`, `hardware` | Memilih tampilan utama (Command Center, Mobile EWS App, atau Viewer Hardware 3D) |
 | `cc` | `map`, `analytics`, `tickets` | Memilih sub-tab pada Web GIS Command Center |
 | `m` | `home`, `report`, `track` | Memilih layar pada Mobile EWS App |
 | `scenario` | `normal`, `code-siaga2`, `ekstrem-siaga1`, `nbiot-buffering` | Mengaktifkan skenario simulasi saat halaman dibuka |
@@ -139,6 +144,7 @@ Contoh tautan cepat saat memakai server lokal (`http://127.0.0.1:4173/`):
 - **Mockup 3 (Tiket Warga & Pemeliharaan DPUPKP):** `http://127.0.0.1:4173/?pov=cc&cc=tickets`
 - **Mockup 4 (Beranda Mobile EWS & Multi-Kanal):** `http://127.0.0.1:4173/?pov=mobile&m=home&scenario=ekstrem-siaga1`
 - **Mockup 5 (Formulir Lapor Warga):** `http://127.0.0.1:4173/?pov=mobile&m=report`
+- **Viewer Hardware 3D:** `http://127.0.0.1:4173/?view=hardware`
 
 ---
 

@@ -5,7 +5,7 @@
   const SAMPLE_PHOTOS = ['genangan', 'tersumbat', 'sedimentasi'];
 
   const state = {
-    activeView: 'map',          // 'map' | 'analytics' | 'tickets' | 'mobile'
+    activeView: 'map',          // 'map' | 'analytics' | 'tickets' | 'mobile' | 'hardware'
     activeMobileView: 'home',   // 'home' | 'report' | 'track'
     activeChannel: 'fcm',       // 'fcm' | 'wa' | 'sms'
     activeRange: '6h',          // '1h' | '6h' | '24h' | '7d'
@@ -1384,7 +1384,8 @@
   function switchView(view) {
     state.activeView = view;
     document.body.classList.toggle('is-map-view', view === 'map');
-    ['map', 'analytics', 'tickets', 'mobile'].forEach(v => {
+    document.body.classList.toggle('is-hardware-view', view === 'hardware');
+    ['map', 'analytics', 'tickets', 'mobile', 'hardware'].forEach(v => {
       const active = v === view;
       const btn = document.getElementById(`nav-${v}`);
       const sec = document.getElementById(`view-${v}`);
@@ -1411,6 +1412,11 @@
       renderMobileReportPreview();
       renderMobileTracking();
       renderChannelPreview();
+    } else if (view === 'hardware') {
+      const frame = document.getElementById('hardware-3d-frame');
+      if (frame && !frame.getAttribute('src') && frame.dataset.src) {
+        frame.setAttribute('src', frame.dataset.src);
+      }
     }
     renderTopMeta();
   }
@@ -1929,6 +1935,7 @@
     const qMob = params.get('m');
     if (qMob && ['home', 'report', 'track'].includes(qMob)) switchMobileView(qMob);
     if (qPov === 'mobile' || qView === 'mobile') switchView('mobile');
+    else if (qPov === 'hardware' || qView === 'hardware') switchView('hardware');
     else if (qView && ['map', 'analytics', 'tickets'].includes(qView)) switchView(qView);
   }
 

@@ -44,6 +44,11 @@
         Mobile EWS Warga
         <span class="nav-badge is-alert" id="badge-mobile" hidden>0</span>
       </button>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <button type="button" class="nav-tab" role="tab" id="nav-hardware" aria-selected="false" aria-controls="view-hardware" data-view="hardware">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5L16.5 6.2V13.8L10 17.5L3.5 13.8V6.2L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 10L16.5 6.2M10 10L3.5 6.2M10 10V17.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Hardware 3D
+      </button>
     </nav>
 
     <div class="topbar-right">
@@ -622,6 +627,21 @@
             <ul id="sync-event-log" class="sync-log"></ul>
           </section>
         </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 5: HARDWARE 3D NODE SENSOR (VIEWER 3D LENGKAP)
+         ========================================================= -->
+    <section id="view-hardware" class="view view-hardware" role="tabpanel" aria-labelledby="nav-hardware" hidden>
+      <div class="hw-frame-shell">
+        <iframe
+          id="hardware-3d-frame"
+          class="hw-iframe"
+          title="Node Sensor Smart EWS NB-IoT Viewer 3D"
+          data-src="./Node%20Sensor%20Smart%20EWS%20NB-IoT%20%E2%80%94%20Viewer%203D.html"
+          allowfullscreen
+        ></iframe>
       </div>
     </section>
   </main>
