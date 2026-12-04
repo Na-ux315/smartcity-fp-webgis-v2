@@ -4,13 +4,35 @@
  */
 
 window.SMART_EWS_DATA = (() => {
-  const YOGYA_CENTER = [-7.7975, 110.3745];
+  const YOGYA_CENTER = [-7.7985, 110.3820];
+
+  // Tiga rekaman video lokal CCTV Yogyakarta (simulasi PoC, tanpa unduh ulang)
+  const CCTV_FEEDS = [
+    {
+      key: 'cam1',
+      label: 'Kamera 1 · DAS Code',
+      src: './assets/Recording%202026-12-04%20195334.mp4',
+      fileName: 'Recording 2026-12-04 195334.mp4'
+    },
+    {
+      key: 'cam2',
+      label: 'Kamera 2 · Sagan & Winongo',
+      src: './assets/Recording%202026-12-04%20195651.mp4',
+      fileName: 'Recording 2026-12-04 195651.mp4'
+    },
+    {
+      key: 'cam3',
+      label: 'Kamera 3 · Gajahwong & Kotagede',
+      src: './assets/Recording%202026-12-04%20195856.mp4',
+      fileName: 'Recording 2026-12-04 195856.mp4'
+    }
+  ];
 
   // Tiga koridor Daerah Aliran Sungai (DAS) utama Kota Yogyakarta (utara ke selatan)
   const RIVER_CORRIDORS = [
     {
       id: 'DAS Winongo',
-      color: '#1D6FA5',
+      color: '#4CC3F5',
       coords: [
         [-7.7720, 110.3515],
         [-7.7818, 110.3532],
@@ -22,7 +44,7 @@ window.SMART_EWS_DATA = (() => {
     },
     {
       id: 'DAS Code',
-      color: '#0B4F8C',
+      color: '#2BD46B',
       coords: [
         [-7.7705, 110.3698],
         [-7.7830, 110.3694],
@@ -34,7 +56,7 @@ window.SMART_EWS_DATA = (() => {
     },
     {
       id: 'DAS Gajahwong',
-      color: '#157A9E',
+      color: '#4CC3F5',
       coords: [
         [-7.7725, 110.3948],
         [-7.7865, 110.3955],
@@ -52,13 +74,13 @@ window.SMART_EWS_DATA = (() => {
       rank: 0,
       label: 'Normal',
       shortLabel: 'Normal',
-      color: '#15803D',
-      bg: '#DCFCE7',
-      text: '#14532D',
-      border: '#86EFAC',
+      color: '#2BD46B',
+      bg: 'rgba(43, 212, 107, 0.14)',
+      text: '#4BE385',
+      border: 'rgba(43, 212, 107, 0.35)',
       guidance: [
         'Saluran drainase dan debit sungai berada pada kapasitas aman.',
-        'Tetap jaga kebersihan lubang inlet saluran di depan rumah dari sampah dedaunan.',
+        'Jaga kebersihan lubang inlet saluran di depan rumah dari sampah dedaunan.',
         'Gunakan menu Lapor jika menemukan selokan tersumbat atau talud retak.'
       ]
     },
@@ -67,12 +89,12 @@ window.SMART_EWS_DATA = (() => {
       rank: 1,
       label: 'Siaga 3 (Waspada)',
       shortLabel: 'Siaga 3',
-      color: '#B45309',
-      bg: '#FEF3C7',
-      text: '#713F12',
-      border: '#FCD34D',
+      color: '#F2C230',
+      bg: 'rgba(242, 194, 48, 0.14)',
+      text: '#F7D35C',
+      border: 'rgba(242, 194, 48, 0.35)',
       guidance: [
-        'Kenaikan muka air terdeteksi akibat curah hujan lokal. Pantau pembaruan setiap 15 menit.',
+        'Kenaikan muka air terdeteksi akibat curah hujan lokal. Pantau pembaruan tiap 15 menit.',
         'Amankan kendaraan dan barang penting dari area halaman atau jalan yang rendah.',
         'Hindari melintasi titik saluran terbuka dan ikuti informasi resmi BPBD Kota Yogyakarta.'
       ]
@@ -82,10 +104,10 @@ window.SMART_EWS_DATA = (() => {
       rank: 2,
       label: 'Siaga 2 (Siaga)',
       shortLabel: 'Siaga 2',
-      color: '#C2410C',
-      bg: '#FFEDD5',
-      text: '#7C2D12',
-      border: '#FDBA74',
+      color: '#FB8B24',
+      bg: 'rgba(251, 139, 36, 0.14)',
+      text: '#FFA45A',
+      border: 'rgba(251, 139, 36, 0.35)',
       guidance: [
         'Potensi genangan tinggi di koridor DAS dan permukiman bantaran dalam 30 hingga 60 menit.',
         'Pindahkan dokumen penting, obat, dan perangkat elektronik ke tempat lebih tinggi.',
@@ -97,14 +119,14 @@ window.SMART_EWS_DATA = (() => {
       rank: 3,
       label: 'Siaga 1 (Awas)',
       shortLabel: 'Siaga 1',
-      color: '#B91C1C',
-      bg: '#FEE2E2',
-      text: '#7F1D1D',
-      border: '#FCA5A5',
+      color: '#FF5A5F',
+      bg: 'rgba(255, 90, 95, 0.16)',
+      text: '#FF8A8D',
+      border: 'rgba(255, 90, 95, 0.40)',
       guidance: [
-        'Ambang bahaya luapan terlampaui. Segera lakukan evakuasi mandiri ke titik kumpul aman terdekat.',
+        'Ambang bahaya luapan terlampaui. Segera evakuasi mandiri ke titik kumpul aman terdekat.',
         'Utamakan lansia, anak, dan warga disabilitas. Jauhi jembatan rendah dan arus saluran deras.',
-        'Hubungi Posko BPBD Kota Yogyakarta (112 / Pusdalops) apabila membutuhkan bantuan evakuasi.'
+        'Hubungi Posko BPBD Kota Yogyakarta (112) apabila membutuhkan bantuan evakuasi.'
       ]
     }
   };
@@ -143,6 +165,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-01',
+      cctvFeedKey: 'cam1',
       cctvName: 'CCTV Diskominfo Jembatan Gondolayu (DAS Code)',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -168,6 +191,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-06',
+      cctvFeedKey: 'cam2',
       cctvName: 'CCTV Diskominfo Simpang Sagan (Kali Belik)',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'SIM7600 (MQTT TLS 1.2)',
@@ -193,6 +217,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-02',
+      cctvFeedKey: 'cam1',
       cctvName: 'CCTV Diskominfo Koridor Sayidan (DAS Code)',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -218,6 +243,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-07',
+      cctvFeedKey: 'cam1',
       cctvName: 'CCTV Diskominfo Jembatan Keparakan',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -243,6 +269,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-03',
+      cctvFeedKey: 'cam2',
       cctvName: 'CCTV Diskominfo Bantaran Serangan (Winongo)',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -268,6 +295,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-08',
+      cctvFeedKey: 'cam2',
       cctvName: 'CCTV Diskominfo Hulu Winongo Tegalrejo',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'SIM7600 (MQTT TLS 1.2)',
@@ -293,6 +321,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-04',
+      cctvFeedKey: 'cam3',
       cctvName: 'CCTV Diskominfo Jembatan Muja-Muju',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -318,6 +347,7 @@ window.SMART_EWS_DATA = (() => {
       buffering: false,
       bufferedPackets: 0,
       cctvId: 'CAM-DISKOM-05',
+      cctvFeedKey: 'cam3',
       cctvName: 'CCTV Diskominfo Saluran Air Hujan Kotagede',
       sensorModel: 'VEGAPULS 21 (80 GHz Radar, IP68)',
       transceiver: 'Quectel BG95 (MQTT TLS 1.2)',
@@ -485,6 +515,7 @@ window.SMART_EWS_DATA = (() => {
 
   return {
     YOGYA_CENTER,
+    CCTV_FEEDS,
     RIVER_CORRIDORS,
     STATUS_META,
     INITIAL_NODES,

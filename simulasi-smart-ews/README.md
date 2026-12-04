@@ -11,13 +11,14 @@ Aplikasi web simulasi *Proof of Concept* (PoC) untuk proyek **Cellular NB-IoT & 
 ### 1. Tab Web GIS Command Center (PoV Instansi: BPBD & DPUPKP)
 
 - **Pemantauan Peta Real-Time (Mockup 1):**
-  - Peta spasial interaktif Kota Yogyakarta berbasis Leaflet + OpenStreetMap yang menandai tiga koridor utama (**DAS Code**, **DAS Winongo**, **DAS Gajahwong**) dan **8 node sensor** (Jembatan Gondolayu, Saluran Kali Belik Sagan, Jembatan Sayidan, Keparakan Hilir, Jembatan Serangan, Jembatan Bener Tegalrejo, Jembatan Muja-Muju, serta SAH Kotagede).
+  - Tema gelap ruang kendali (*emerald-obsidian*) dengan sudut panel membulat halus dan peta spasial **layar penuh (*full-bleed*)** Kota Yogyakarta berbasis Leaflet + OpenStreetMap. Mendukung sakelar **3D / 2D**, tombol **Pusatkan Yogya**, serta tombol **Fokus peta** untuk menyembunyikan atau menampilkan panel mengambang.
+  - Menampilkan tiga koridor utama (**DAS Code**, **DAS Winongo**, **DAS Gajahwong**) dan **8 node sensor** (Jembatan Gondolayu, Saluran Kali Belik Sagan, Jembatan Sayidan, Keparakan Hilir, Jembatan Serangan, Jembatan Bener Tegalrejo, Jembatan Muja-Muju, serta SAH Kotagede).
   - Penanda status kewaspadaan berkode warna dan label teks: **Normal (`OK`)**, **Siaga 3 (`S3`)**, **Siaga 2 (`S2`)**, **Siaga 1 (`S1`)**, dan **Local Buffering (`BUF`)**, ditambah pin laporan warga (`DB D3`) yang dapat dinyalakan atau disembunyikan.
-  - Filter berdasarkan koridor DAS, status kewaspadaan, dan pencarian lokasi/kemantren lengkap dengan *empty state* dan tombol reset.
-  - Panel inspektor node menampilkan tinggi muka air radar **VEGAPULS 21** (cm + laju kenaikan cm/jam terhadap ambang batas S3/S2/S1), curah hujan lokal **Digital Tipping Bucket Rain Gauge** (mm/jam), kesehatan **Baterai LiFePO4 & Panel Surya 10W**, kualitas sinyal **NB-IoT / 4G LTE M2M**, slider uji ketinggian air manual, serta tombol **Kirim Siaran AWS SNS**.
-- **Analitik Historis TimescaleDB & Live CCTV (Mockup 2):**
-  - Grafik deret waktu ganda (tinggi muka air cm dan curah hujan mm/jam) dari simulasi **Managed TimescaleDB (D1)** dengan filter rentang `1 Jam`, `6 Jam`, `24 Jam`, dan `7 Hari`.
-  - Visualisasi simulasi **CCTV Diskominfo Kota Yogyakarta** yang menyesuaikan tinggi permukaan air pada mistar ukur (*peilschaal*) dan intensitas hujan secara dinamis, disertai tombol simpan tangkapan verifikasi.
+  - Panel kanan mengambang transparan (*frosted HUD*) terdiri dari inspektor telemetri node (VEGAPULS 21, curah hujan lokal, LiFePO4/Surya 10W, sinyal M2M, slider uji tinggi air manual, tombol **Kirim siaran AWS SNS**), **Peringkat tinggi air terhadap ambang Siaga 1** (`TOP 1`, `NO.2` dst.), serta grafik tren hujan 6 jam.
+  - Dock analitik 5 panel mengambang transparan di bagian bawah peta: **Distribusi status node** (donut), **Curah hujan per node** (bar), **Kesehatan perangkat**, **Muka air rata-rata per DAS**, dan **Laporan warga terbaru**.
+- **Analitik Historis TimescaleDB & Rekaman CCTV Lokal (Mockup 2):**
+  - Grafik deret waktu ganda (tinggi muka air cm dan curah hujan mm/jam) dari simulasi **Managed TimescaleDB (D1)** dengan filter rentang `1 Jam`, `6 Jam`, `24 Jam`, dan `7 Hari` beserta kartu ringkasan periode.
+  - Panel **CCTV Pemantauan Yogyakarta** memutar 3 rekaman `.mp4` lokal secara berulang (*loop*) dan otomatis menyesuaikan kamera sesuai koridor node aktif, dilengkapi pemilih **Kamera 1** (`Recording 2026-12-04 195334.mp4`), **Kamera 2** (`Recording 2026-12-04 195651.mp4`), **Kamera 3** (`Recording 2026-12-04 195856.mp4`), stempel waktu HUD langsung, kontrol putar/jeda, serta tombol **Catat verifikasi visual**.
   - Ekspor data telemetri node aktif ke format **CSV** serta cetak laporan langsung ke **PDF** (*Print Layout*).
   - Formulir **Konfigurasi Ambang Batas DB D2 (RBAC BPBD)** untuk mengubah batas Siaga 3, Siaga 2, dan Siaga 1 dengan validasi urutan dan evaluasi ulang langsung oleh simulasi *AWS Lambda Rules Engine*.
 - **Tiket Laporan Warga (DB D3) & Pemeliharaan DPUPKP (Mockup 3):**
@@ -27,9 +28,12 @@ Aplikasi web simulasi *Proof of Concept* (PoC) untuk proyek **Cellular NB-IoT & 
 
 ### 2. Tab Enterprise Mobile EWS App (PoV Masyarakat & Relawan)
 
+- **Emulator Smartphone 3D:**
+  - Antarmuka aplikasi warga dibungkus dalam emulator ponsel 3D (bingkai titanium, tombol samping, *Dynamic Island*, bayangan lantai, dan layar terang ramah luar ruang) dengan sakelar sudut pandang **Miring 3D** dan **Tampak depan**.
+  - Notifikasi *heads-up* Firebase FCM muncul langsung di bagian atas layar ponsel saat skenario Siaga atau siaran AWS SNS dipicu.
 - **Beranda & Peta Kerawanan Sekitar (Mockup 4):**
   - Pilihan 5 titik lokasi simulasi warga (Bantaran Code Gondolayu, Kawasan Sagan, Permukiman Sayidan, Koridor SAH Kotagede, dan Serangan Winongo).
-  - Kartu status kewaspadaan terkini sesuai pembacaan sensor terdekat, peta mini interaktif (ketuk sensor untuk melihat tinggi air), dan daftar **Langkah Kesiapsiagaan Warga** yang otomatis berubah mengikuti level Siaga.
+  - Kartu status kewaspadaan terkini sesuai pembacaan sensor terdekat, panduan bernomor **Apa yang perlu saya lakukan?**, tombol cepat **Laporkan genangan atau saluran tersumbat** serta **Telepon darurat 112**, dan peta mini interaktif.
 - **Lapor Kendala Drainase / Crowdsourcing (Mockup 5):**
   - Pilihan kategori kendala (`Genangan Jalan`, `Saluran Tersumbat`, `Sedimentasi`, `Talud / Saluran Rusak`).
   - Unggah foto langsung dari perangkat lokal atau gunakan tombol **Ganti Contoh Kondisi** untuk simulasi cepat.
@@ -54,13 +58,16 @@ Menu **Skenario Simulasi** pada bilah atas menyediakan 4 skenario uji:
 ```text
 simulasi-smart-ews/
 ├── index.html             # Struktur halaman utama, dual-tab PoV, dan kontrol aksesibilitas
-├── styles.css             # Sistem desain Civic Light, layout responsif (390px-1440px), dan gaya cetak PDF
+├── styles.css             # Tema dark command-center, emulator ponsel 3D, layout responsif, dan gaya cetak PDF
 ├── data.js                # Dataset simulasi PoC: 8 node sensor, koridor 3 DAS, skenario, tiket D3, dan jadwal DPUPKP
 ├── app.js                 # Mesin simulasi 4 lapis IoT, integrasi Leaflet + fallback offline, grafik Canvas, dan sinkronisasi 2 arah
 ├── README.md              # Dokumentasi fitur dan panduan menjalankan simulasi
 └── assets/
-    ├── logo-its.png       # Logo Institut Teknologi Sepuluh Nopember
-    └── logo-nbiot.png     # Logo proyek Smart EWS NB-IoT Yogyakarta
+    ├── logo-its.png                   # Logo Institut Teknologi Sepuluh Nopember
+    ├── logo-nbiot.png                 # Logo proyek Smart EWS NB-IoT Yogyakarta
+    ├── Recording 2026-12-04 195334.mp4  # Umpan CCTV Kamera 1 (DAS Code)
+    ├── Recording 2026-12-04 195651.mp4  # Umpan CCTV Kamera 2 (Kali Belik & Winongo)
+    └── Recording 2026-12-04 195856.mp4  # Umpan CCTV Kamera 3 (Gajahwong & Kotagede)
 ```
 
 - **Teknologi:** HTML5, CSS3 (CSS Variables, Grid/Flexbox), Vanilla JavaScript, Canvas 2D API, serta [Leaflet 1.9.4](https://leafletjs.com/) dan tile peta OpenStreetMap via CDN.
@@ -101,7 +108,7 @@ Menggunakan server HTTP lokal memastikan tile OpenStreetMap dan fitur unduh/ceta
 Jalankan perintah berikut di PowerShell dari dalam folder `simulasi-smart-ews`:
 
 ```powershell
-node -e "const h=require('http'),f=require('fs'),p=require('path'),root=p.resolve('.'),m={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.png':'image/png'};h.createServer((q,s)=>{const u=(q.url||'/').split('?')[0],r=u==='/'?'index.html':u.replace(/^\/+/,''),fp=p.resolve(root,r);if(!fp.startsWith(root)){s.writeHead(403);return s.end('Forbidden');}f.readFile(fp,(e,d)=>{if(e){s.writeHead(404);return s.end('Not found');}s.writeHead(200,{'Content-Type':m[p.extname(fp)]||'application/octet-stream'});s.end(d);});}).listen(4173,'127.0.0.1',()=>console.log('Server aktif di http://127.0.0.1:4173/'));"
+node -e "const h=require('http'),f=require('fs'),p=require('path'),root=p.resolve('.'),m={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.png':'image/png','.mp4':'video/mp4'};h.createServer((q,s)=>{const u=decodeURIComponent((q.url||'/').split('?')[0]),r=u==='/'?'index.html':u.replace(/^\/+/,''),fp=p.resolve(root,r);if(!fp.startsWith(root)){s.writeHead(403);return s.end('Forbidden');}f.stat(fp,(e,st)=>{if(e||!st.isFile()){s.writeHead(404);return s.end('Not found');}const ct=m[p.extname(fp).toLowerCase()]||'application/octet-stream',rng=q.headers.range;if(rng){const [a,b]=rng.replace(/bytes=/,'').split('-'),start=parseInt(a,10),end=b?parseInt(b,10):st.size-1;s.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+st.size,'Accept-Ranges':'bytes','Content-Length':end-start+1,'Content-Type':ct});return f.createReadStream(fp,{start,end}).pipe(s);}s.writeHead(200,{'Content-Length':st.size,'Accept-Ranges':'bytes','Content-Type':ct});f.createReadStream(fp).pipe(s);});}).listen(4173,'127.0.0.1',()=>console.log('Server aktif di http://127.0.0.1:4173/'));"
 ```
 
 Setelah server berjalan, buka `http://127.0.0.1:4173/` di browser. Tekan `Ctrl + C` di terminal untuk menghentikan server.
@@ -149,6 +156,7 @@ Contoh tautan cepat saat memakai server lokal (`http://127.0.0.1:4173/`):
 
 ## Troubleshooting
 
+- **Video CCTV `.mp4` tidak berjalan atau tidak bisa digeser durasinya:** Pastikan ketiga file rekaman berada di dalam folder `simulasi-smart-ews/assets/` dan jalankan lewat server lokal yang mendukung HTTP `Range` (Opsi 2 dengan perintah Node.js di atas atau VS Code Live Server). Jika browser menunda pemutaran otomatis, klik tombol **Putar video** di bawah bingkai CCTV.
 - **Peta OpenStreetMap tidak memuat tile jalan:** Pastikan perangkat terhubung ke internet dan jalankan lewat server lokal (Opsi 2). Jika jaringan tidak tersedia atau diblokir, aplikasi otomatis beralih ke **Peta Vektor Hidrologi Kota Yogyakarta (Mode Offline)** sehingga seluruh marker sensor dan interaksi tetap berfungsi.
 - **Tombol Cetak Laporan (PDF) menampilkan panel menu:** Gunakan browser berbasis Chromium (Chrome/Edge) dan pilih tujuan **Save as PDF** pada dialog cetak; aturan `@media print` di `styles.css` otomatis menyembunyikan bilah navigasi dan tombol kontrol.
 - **Data laporan/jadwal yang baru ditambahkan hilang setelah refresh:** Perilaku ini normal karena seluruh state simulasi disimpan di memori browser (`app.js`) tanpa backend.
