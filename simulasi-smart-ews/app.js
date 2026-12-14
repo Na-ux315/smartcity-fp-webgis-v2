@@ -1156,21 +1156,23 @@
 
     document.getElementById('m-node-distance').textContent = `${loc.distMeter} m dari Anda`;
 
-    const headlines = {
-      normal: `Kondisi ${node.name} aman`,
-      siaga3: `Waspada kenaikan air di ${node.name}`,
-      siaga2: `Siaga potensi genangan di ${node.kemantren}`,
-      siaga1: `Peringatan darurat banjir: ${node.name}`
+    const headlines = { normal: 'Aman', siaga3: 'Waspada, air naik', siaga2: 'Siap-siap mengungsi', siaga1: 'Evakuasi sekarang' };
+    const tiles = {
+      normal: ['Aktivitas seperti biasa', 'Jaga selokan tetap bersih'],
+      siaga3: ['Pantau tinggi air', 'Siapkan tas darurat'],
+      siaga2: ['Naikkan barang berharga', 'Dampingi lansia dan anak'],
+      siaga1: ['Menuju titik kumpul', 'Jauhi sungai dan jembatan rendah']
     };
     document.getElementById('m-alert-headline').textContent = headlines[st.key];
-    document.getElementById('m-alert-summary').textContent =
-      `Radar VEGAPULS 21 (${node.das}) membaca ${node.waterLevelCm} cm dengan curah hujan ${fmtDec(node.rainfallMmHr)} mm/jam.`;
+    const pct = v => Math.min(100, v / node.maxDepthCm * 100);
+    const t = node.thresholds;
+    document.getElementById('m-gauge').innerHTML = `<i style="height:${pct(node.waterLevelCm)}%"></i>` +
+      [['S1', t.siaga1], ['S2', t.siaga2], ['S3', t.siaga3]].map(([n, cm]) => `<b style="bottom:${pct(cm)}%">${n}</b>`).join('');
+    document.getElementById('m-gap').textContent = node.waterLevelCm >= t.siaga1 ? 'Melewati batas Siaga 1' : `${t.siaga1 - node.waterLevelCm} cm lagi ke Siaga 1`;
     document.getElementById('m-metric-level').textContent = `${node.waterLevelCm} cm`;
     document.getElementById('m-metric-rain').textContent = `${fmtDec(node.rainfallMmHr)} mm/j`;
     document.getElementById('m-metric-rise').textContent = `+${node.rateOfRiseCmHr} cm/j`;
-
-    document.getElementById('m-guidance-list').innerHTML =
-      st.guidance.map(step => `<li>${esc(step)}</li>`).join('');
+    document.getElementById('m-guidance-list').innerHTML = tiles[st.key].map((x, i) => `<div><b>${i + 1}</b>${x}</div>`).join('');
 
     drawMobileMiniMap('mobile-minimap-canvas', loc.lat, loc.lng, false);
   }
@@ -1430,7 +1432,7 @@
       if (state.activeView !== 'mobile') state.unreadMobileAlerts += 1;
       showPhonePush(
         `${st.shortLabel.toUpperCase()}: ${highestNode.name}`,
-        `Muka air ${highestNode.waterLevelCm} cm, hujan ${fmtDec(highestNode.rainfallMmHr)} mm/jam. ${st.guidance[0]}`
+        `Muka air ${highestNode.waterLevelCm} cm, hujan ${fmtDec(highestNode.rainfallMmHr)} mm/jam.`
       );
       pushLog(`AWS Lambda mendeteksi ${st.label} di ${highestNode.name} (${highestNode.waterLevelCm} cm). AWS SNS mengirim peringatan ke Mobile EWS, WhatsApp, dan SMS.`, 'alert');
     } else {
@@ -1476,6 +1478,7 @@
     renderMobileReportPreview();
     renderMobileTracking();
     renderChannelPreview();
+    window.onEwsRender?.();
   }
 
   // ============================================================
@@ -1908,5 +1911,6 @@
     else if (qView && ['map', 'analytics', 'tickets'].includes(qView)) switchView(qView);
   }
 
+  window.EWS = { state, getNode, evaluateStatus, rebuildHistory, renderAll, showPhonePush, pushLog, nowWib, applyScenario, switchView, switchMobileView };
   document.addEventListener('DOMContentLoaded', init);
 })();

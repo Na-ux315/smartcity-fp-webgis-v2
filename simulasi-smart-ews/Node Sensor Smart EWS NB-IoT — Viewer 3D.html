@@ -45,6 +45,9 @@ aside{width:310px;flex:none;border-right:1px solid var(--line);background:var(--
 #tip{position:absolute;pointer-events:none;background:#0d1620;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
 #hint{position:absolute;left:12px;bottom:12px;color:var(--mute);font-size:12px;pointer-events:none}
 @media (max-width:820px){main{flex-direction:column-reverse}aside{width:100%;border-right:0;border-top:1px solid var(--line);height:44%}#info{max-height:50%}.ctl input[type=range]{width:110px}}
+#ctl{position:absolute;right:12px;top:12px;width:230px;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+#ctl strong{font-size:22px}#ctl input[type=range]{width:100%}
+@media(max-width:700px){#ctl{width:160px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -76,10 +79,10 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,.1,100);
-const HOME_CAM=new THREE.Vector3(4.6,3.6,6.4), HOME_TGT=new THREE.Vector3(0,1.7,.3);
+const HOME_CAM=new THREE.Vector3(4.2,4.8,11.5), HOME_TGT=new THREE.Vector3(0.7,0.9,0);
 camera.position.copy(HOME_CAM);
 const controls=new THREE.OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=22;controls.target.copy(HOME_TGT);
+controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=22;controls.maxPolarAngle=1.5;controls.target.copy(HOME_TGT);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.75));
 const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(4,8,5);scene.add(sun);
 const fill=new THREE.DirectionalLight(0xffffff,.3);fill.position.set(-5,2,-4);scene.add(fill);
@@ -92,8 +95,8 @@ function theme(){
   if(grid){scene.remove(grid);grid.geometry.dispose()}
   if(plane){scene.remove(plane)}
   plane=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:css('--plane')}));
-  plane.rotation.x=-Math.PI/2;plane.position.y=-.01;scene.add(plane);
-  grid=new THREE.GridHelper(14,28,css('--grid'),css('--grid'));scene.add(grid);
+  
+  
 }
 theme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
@@ -266,6 +269,41 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerleave',()=>{tip.style.display='none';hov=null;mats()});
 
+/* ---------- saluran air + input ---------- */
+const env=new THREE.Group();scene.add(env);
+const M=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial(Object.assign({color:c},o||{})));m.position.set(x,y,z);env.add(m);return m};
+M(5.7,2.2,8,0x6f9a6a,-2.15,-1.11,0);M(3.3,2.2,8,0x6f9a6a,4.45,-1.11,0);M(2.1,.1,8,0x6b5a45,1.75,-2.21,0);
+const water=M(2.08,1,7.98,0x2b86c5,1.75,-1.5,0,{transparent:true,opacity:.82});
+[[140,0xf2c230],[185,0xf5862a],[230,0xe5484d]].forEach(([cm,c])=>{const y=-2.16+cm*.0072;M(.04,.04,8,c,.72,y,0);M(.04,.04,8,c,2.78,y,0)});
+const beam=new THREE.Mesh(new THREE.ConeGeometry(.45,1,24,1,true),new THREE.MeshBasicMaterial({color:0x4be385,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));env.add(beam);
+const drops=new Float32Array(1800);for(let i=0;i<600;i++){drops.set([Math.random()*9-3.5,Math.random()*5,Math.random()*7-3.5],i*3)}
+const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(drops,3));
+const rainPts=new THREE.Points(rg,new THREE.PointsMaterial({color:0x3b9be8,size:.06}));env.add(rainPts);
+const ball=(r,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);env.add(m);return m};
+[[0,0,.35],[.35,-.05,.25],[-.35,-.05,.25]].forEach(([x,y,r])=>ball(r,0x9fb8d0,-2.4+x,3.9+y,0));
+const packets=[0,1,2].map(()=>ball(.07,0x1fbf6b,0,0,0)),led=ball(.09,0x2bd46b,-.35,2.12,.42);
+let S={level:94,rain:12,online:true};
+const ui=document.createElement('div');ui.id='ctl';
+ui.innerHTML='<strong id="cs">Normal</strong><small id="cb"></small>'+[['level','Tinggi air','cm',300],['rain','Hujan','mm/jam',120],['batt','Baterai','%',100]].map(([k,n,u,m])=>`<label>${n}: <b id="v-${k}"></b> ${u}<input type="range" id="i-${k}" max="${m}"></label>`).join('')+'<label><input type="checkbox" id="i-signal" checked> Sinyal NB-IoT</label>';
+stage.appendChild(ui);
+const send=change=>parent.postMessage({ews:'set',change},'*');
+['level','rain','batt'].forEach(k=>$('#i-'+k).oninput=e=>send({[k]:+e.target.value}));
+$('#i-signal').onchange=e=>send({online:e.target.checked});
+addEventListener('message',e=>{if(e.source!==parent||e.data?.ews!=='state')return;S=e.data;
+  ['level','rain','batt'].forEach(k=>{$('#i-'+k).value=S[k];$('#v-'+k).textContent=S[k]});
+  $('#i-signal').checked=S.online;$('#cs').textContent=S.label;$('#cs').style.color=S.color;led.material.color.set(S.color);
+  $('#cb').textContent=S.online?(S.batt<20?'Baterai lemah':'Data terkirim ke AWS'):S.buffered+' paket tertahan di buffer'});
+parent.postMessage({ews:'ready'},'*');
+function envFrame(dt,t){
+  env.visible=mode!=='solo';
+  const h=Math.max(.02,S.level*.0072),top=-2.16+h;water.scale.y=h;water.position.y=-2.16+h/2;
+  const bh=2.1-top;beam.scale.y=bh;beam.position.set(1.5,top+bh/2,0);beam.visible=mode==='asm';
+  rg.setDrawRange(0,Math.round(S.rain*5));
+  for(let i=1;i<1800;i+=3){drops[i]-=dt*6;if(drops[i]<0)drops[i]=5}rg.attributes.position.needsUpdate=true;
+  packets.forEach((p,i)=>{const k=(t*.5+i/3)%1;p.visible=S.online&&mode==='asm';p.position.set(.3-2.7*k,3+.9*k+Math.sin(k*3.14)*.4,.25*(1-k))});
+  led.visible=mode==='asm';
+}
+
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
@@ -283,7 +321,7 @@ function frame(){
   });
   const want=solo?tmp.set(0,0,0):tmp.copy(HOME_TGT).lerp(exTgt,tT);
   controls.target.lerp(want,k*.6);
-  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
+  envFrame(dt,clock.elapsedTime);controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 select('radar');setMode('asm');frame();
 })();
